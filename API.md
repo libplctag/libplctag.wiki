@@ -66,7 +66,9 @@ In order to create a tag, you must know what protocol you are going to use and a
 plc_tag plc_tag_create(const char *attrib_str);
 ```
 
-The _attrib_str_ argument depends on the protocol type.  For AB EIP, the following values apply:
+**Returns** an opaque pointer to a tag in most cases.  If there was an error that prevented any creation of the tag at all (i.e. no memory), a NULL pointer will be returned.
+
+The _attrib_str_ argument depends on the protocol type.  It is not copied or kept internally, the caller is responsible for managing it.  For AB EIP, the following values apply:
 
 * **protocol**=ab_eip - **Required.**  Currently only ab_eip supported.
 * **gateway**=192.168.1.42 - **Required.** IP address of the gateway for this protocol.  Could be the IP address of the PLC you want to access.
@@ -85,11 +87,34 @@ int rc = plc_tag_create("protocol=ab_eip&gateway=192.168.1.42&path=1,0&cpu=LGX&e
 
 ***
 
+### Destroying a Tag
 
-int plc_tag_abort(plc_tag tag);
+Tags use internal resources and must be freed.  **DO NOT** use _free()_.  Tags are more than a single block of memory internally (though we'd like that level of simplicity).  To free a tag, the _plt_tag_destroy_ function must be called:
+
+```c
 int plc_tag_destroy(plc_tag tag);
+```
+**Returns** an error code from above.  
+
+***
+
+### Aborting an Operation
+
+In some cases, the application using the library may decide to termination a pending operation on the tag.  For instance, if the tag operation was done without a timeout value, the application will do the timeout itself and will call the _plc_tag_abort_ function to stop any operation in progress.  This frees up resources internally.
+
+```c
+int plc_tag_abort(plc_tag tag);
+```
+**Returns** an error code from above.  
+
+***
+
+**Not Finished**
+
 int plc_tag_read(plc_tag tag, int timeout);
+
 int plc_tag_status(plc_tag tag);
+
 int plc_tag_write(plc_tag tag, int timeout);
 
 int plc_tag_get_size(plc_tag tag);
