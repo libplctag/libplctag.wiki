@@ -75,7 +75,8 @@ The _attrib_str_ argument depends on the protocol type.  It is not copied or kep
 * **cpu**=LGX - **Required.** Case-insensitive.  Can be any one of _compactlogix_, _clgx_, _lgx_, _controllogix_, _contrologix_ (I kant spel), _flexlogix_, or _flgx_.
 * **elem_size**=4 - **Required.** The size of an element in bytes.  The tag is assumed to be composed of elements of the same size.   For structure tags, use the total size of the structure.
 * **elem_count**=10 - **Optional.** The number of elements in the array.  This defaults to one (1).
-* **name**=myDINTArray
+* **name**=myDINTArray - **Required** The textual name of the tag to access.
+* **share_session**=1 - **Optional.** A value of one (1) is default and will allow all tags created (that want shared sessions) to use the same TCP socket to connect to the gateway.  A value of zero (0) will create a new TCP socket for the tag.  **NOTE** PLCs often have extremely limited TCP resources, so use zero carefully.
 
 **Example**
 
@@ -163,7 +164,24 @@ int plc_tag_get_size(plc_tag tag);
 
 ***
 
+### Data Accessor Functions
 
+The following functions support getting and setting integer and floating point values from or in a tag.
+
+The getter functions return the value of the size in the function name from the tag at the **byte** offset in the tag's data.
+
+The setter functions do the opposite and put the passed value (using the appropriate number of bytes) at the passed byte offset in the tag's data.
+
+Unsigned getters return the appropriate INT_MAX value for the type size on error.  I.e. _plc_tag_get_uint16_ 
+returns 65535 if there is an error.  You can check for this value and then call _plc_tag_status_ to determine what went wrong.  Signed getters return the appropriate INT_MIN value on error.
+
+Setters return one of the status codes above.  If there is no error then _PLCTAG_STATUS_OK_ will be returned.
+
+**NOTE** the implementation of the floating point getter and setter may not be totally portable.  Please test before use on big-endian machines.
+
+All getters and setters convert their data into the correct endian type.  A setter will convert the host endian data into the target endian data.  A getter will convert the target endian data it retrieves into the host endian format.
+
+```c
 uint32_t plc_tag_get_uint32(plc_tag tag, int offset);
 int plc_tag_set_uint32(plc_tag tag, int offset, uint32_t val);
 
@@ -184,3 +202,4 @@ int plc_tag_set_int8(plc_tag, int offset, int8_t val);
 
 float plc_tag_get_float32(plc_tag tag, int offset);
 int plc_tag_set_float32(plc_tag tag, int offset, float val);
+```
