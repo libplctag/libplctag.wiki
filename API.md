@@ -78,7 +78,9 @@ The _attrib_str_ argument depends on the protocol type.  It is not copied or kep
 * **elem_size**=4 - **Required.** The size of an element in bytes.  The tag is assumed to be composed of elements of the same size.   For structure tags, use the total size of the structure.
 * **elem_count**=10 - **Optional.** The number of elements in the array.  This defaults to one (1).
 * **name**=myDINTArray - **Required** The textual name of the tag to access.  The name is anything allowed by the protocol.  E.g. _myDataStruct.rotationTimer.ACC_, myDINTArray[42] etc.
-* **share_session**=1 - **Optional.** A value of one (1) is default and will allow all tags created (that want shared sessions) to use the same TCP socket to connect to the gateway.  A value of zero (0) will create a new TCP socket for the tag.  **NOTE** PLCs often have extremely limited TCP resources, so use zero carefully.
+* **share_session**=1 - **Optional.** Defaults to 1.  This enables/disables the tag from sharing a TCP connection with other tags that have the exact same gateway.
+
+**Note** The _share_session_ option is somewhat dangerous. A value of one (1) is default and will allow all tags created with the same gateway (that want shared sessions) to use the same TCP socket to connect to the gateway.  A value of zero (0) will create a new TCP socket for the tag.  PLCs often have extremely limited TCP resources, so use zero carefully and do a lot of testing first.  PCs have far more network stack resources than PLCs.  Even relatively modern PLCs can be overwhelmed by reading 100 tags frequently.  A relatively new ENBT module for an Allen-Bradley/Rockwell ControlLogix system can only support 64 TCP connections.
 
 **Example**
 
