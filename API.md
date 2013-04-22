@@ -99,7 +99,7 @@ int plc_tag_destroy(plc_tag tag);
 
 ### Aborting an Operation
 
-In some cases, the application using the library may decide to termination a pending operation on the tag.  For instance, if the tag operation was done without a timeout value, the application will do the timeout itself and will call the _plc_tag_abort_ function to stop any operation in progress.  This frees up resources internally.
+In some cases, the application using the library may decide to termination a pending operation on the tag.  For instance, if the tag operation was done without a timeout value, the application will do the timeout itself and will call the _plc_tag_abort_ function to stop any operation in progress.  This frees up resources internally.  The only operations that are not immediate are read and write.
 
 ```c
 int plc_tag_abort(plc_tag tag);
@@ -108,15 +108,61 @@ int plc_tag_abort(plc_tag tag);
 
 ***
 
-**Not Finished**
+### Reading a Tag
 
+Reading a tag brings the data at the time of read into the local memory of the PC running the library.  The data is not automatically kept up to date.  If you need to find out the data periodically, you need to read the tag periodically.
+
+```c
 int plc_tag_read(plc_tag tag, int timeout);
+```
+**Args**
+* **tag** - the opaque pointer to the tag data structure created by calling _plc_tag_create_.
+* **timeout** - A timeout value in milliseconds.  If the value is zero, the function will set up the read request and immediately return.  If the tag is greater than zero, then the function will wait up to that number of milliseconds for the read operation to complete.  If the read does not complete in the timeout period, the operation will be aborted and the function will return _PLCTAG_ERR_TIMEOUT_.
 
+**Returns** the status code (one of the ones above).  _PLCTAG_STATUS_OK_ will be returned if the read operation completed successfully.  If the timeout was zero, the function will usually return _PLCTAG_STATUS_PENDING_.  If there was a failure or error, the appropriate status code will be returned.
+
+
+***
+
+### Retrieving Tag Status
+
+The status of a tag can be retrieved with the _plc_tag_status_ function.  If there is an operation pending, this will return _PLCTAG_STATUS_PENDING_.  All API operations set the tag status.  
+
+```c
 int plc_tag_status(plc_tag tag);
+```
+**Returns** the status code representing the current tag status.
 
+
+***
+
+### Writing a Tag
+
+A tag can be written to the target PLC with the _plc_tag_write_ function.  The _plc_tag_set_XXX_ functions should be called first in order to set the data. 
+
+**IMPORTANT NOTE**  Some protocols, particularly Allen-Bradley's EIP, have complicated typed encoding.  Unless you are writing a very simple array of integers, call the _plc_tag_read_ function first on the tag.  This will save and reuse the type information on all subsequent writes.   This may be subject to change in future library versions.
+
+As for _plc_tag_read_, a timeout value is passed.  If it is zero, then the write operation queues the operation for later completion and returns immediately.
+```c
 int plc_tag_write(plc_tag tag, int timeout);
+```
+**Returns** the status of the operation.  Return values as for _plc_tag_read_.
 
+
+***
+
+### Retrieving Tag Size
+
+The _plc_tag_size_ function retrieves the size of the tag in bytes.  If there is an error (they are negative) that will be returned instead.
+
+```c
 int plc_tag_get_size(plc_tag tag);
+```
+**Returns** The size of the tag data in bytes or the error code (negative values).
+
+
+***
+
 
 uint32_t plc_tag_get_uint32(plc_tag tag, int offset);
 int plc_tag_set_uint32(plc_tag tag, int offset, uint32_t val);
