@@ -14,7 +14,6 @@ Most functions return a status code.   It will be one of the following:
 
 * PLCTAG_STATUS_PENDING (1) - Operation in progress. Not an error.
 * PLCTAG_STATUS_OK (0) - No error.
-
 * PLCTAG_ERR_NULL_PTR (-1) - A null pointer was found during processing.  Often this is returned when an argument is null.
 * PLCTAG_ERR_OUT_OF_BOUNDS (-2) - An attempt to access a value outside of the allow limits was made.  Usually this is in conjunction with accessing a data word in a tag.
 * PLCTAG_ERR_NO_MEM (-3) - Unable to allocate memory.
@@ -81,7 +80,7 @@ The _attrib_str_ argument depends on the protocol type.  It is not copied or kep
 **Example**
 
 ```c
-int rc = plc_tag_create("protocol=ab_eip&gateway=192.168.1.42&path=1,0&cpu=LGX&elem_size=4&elem_count=10&name=myDINTArray");
+plc_tag tag = plc_tag_create("protocol=ab_eip&gateway=192.168.1.42&path=1,0&cpu=LGX&elem_size=4&elem_count=10&name=myDINTArray");
 ```
 
 
