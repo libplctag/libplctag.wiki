@@ -1,7 +1,7 @@
 Introduction
 ============
 
-This is a C library for accessing tags in PLCs.  It current works on Linux with a Windows port in progress.  The library is designed to be easy to wrap in another language such as Java, Python, VB etc.
+This is a C library for accessing tags in PLCs.  It currently works on Linux with a Windows port in progress.  The library is designed to be easy to wrap in another language such as Java, Python, VB etc.
 
 See the [API](http://github.com/kyle-github/libplctag/wiki/API) documentation for more information on how to use the core library.
 
