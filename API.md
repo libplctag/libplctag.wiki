@@ -69,13 +69,15 @@ plc_tag plc_tag_create(const char *attrib_str);
 
 The _attrib_str_ argument depends on the protocol type.  It is not copied or kept internally, the caller is responsible for managing it.  For AB EIP, the following values apply:
 
+**Allen-Bradley EIP-specific Options**
+
 * **protocol**=ab_eip - **Required.**  Currently only ab_eip supported.
 * **gateway**=192.168.1.42 - **Required.** IP address of the gateway for this protocol.  Could be the IP address of the PLC you want to access.
 * **path**=1,0 - **Required.** IOI path to access the PLC from the gateway.  This example translates as _BACKPLANE_->_SLOT 0_.
 * **cpu**=LGX - **Required.** Case-insensitive.  Can be any one of _compactlogix_, _clgx_, _lgx_, _controllogix_, _contrologix_ (I kant spel), _flexlogix_, or _flgx_.
 * **elem_size**=4 - **Required.** The size of an element in bytes.  The tag is assumed to be composed of elements of the same size.   For structure tags, use the total size of the structure.
 * **elem_count**=10 - **Optional.** The number of elements in the array.  This defaults to one (1).
-* **name**=myDINTArray - **Required** The textual name of the tag to access.
+* **name**=myDINTArray - **Required** The textual name of the tag to access.  The name is anything allowed by the protocol.  E.g. _myDataStruct.rotationTimer.ACC_, myDINTArray[42] etc.
 * **share_session**=1 - **Optional.** A value of one (1) is default and will allow all tags created (that want shared sessions) to use the same TCP socket to connect to the gateway.  A value of zero (0) will create a new TCP socket for the tag.  **NOTE** PLCs often have extremely limited TCP resources, so use zero carefully.
 
 **Example**
