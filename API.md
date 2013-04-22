@@ -36,6 +36,13 @@ The _attrib_str_ argument depends on the protocol type.  For AB EIP, the followi
 * **elem_count**=10 - **Optional.** The number of elements in the array.  This defaults to one (1).
 * **name**=myDINTArray
 
+**Example**
+
+```c
+int rc = plc_tag_create("protocol=ab_eip&gateway=192.168.1.42&path=1,0&cpu=LGX&elem_size=4&elem_count=10&name=myDINTArray");
+```
+
+
 ***
 
 
