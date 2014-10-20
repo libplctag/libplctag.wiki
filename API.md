@@ -73,7 +73,7 @@ The _attrib_str_ argument depends on the protocol type.  It is not copied or kep
 
 * **protocol**=ab_eip - **Required.**  Currently only ab_eip supported.
 * **gateway**=192.168.1.42 - **Required.** IP address of the gateway for this protocol.  Could be the IP address of the PLC you want to access.
-* **path**=1,0 - **Required.** IOI path to access the PLC from the gateway.  This example translates as _BACKPLANE_->_SLOT 0_.
+* **path**=1,0 - **Required for LGX, Optional for PLC/SLC/MLGX** IOI path to access the PLC from the gateway.  This example translates as _BACKPLANE_->_SLOT 0_.
 * **cpu**=LGX - **Required.** Case-insensitive.  Can be any one of _compactlogix_, _clgx_, _lgx_, _controllogix_, _contrologix_ (I kant spel), _flexlogix_, or _flgx_.
 * **elem_size**=4 - **Required.** The size of an element in bytes.  The tag is assumed to be composed of elements of the same size.   For structure tags, use the total size of the structure.
 * **elem_count**=10 - **Optional.** The number of elements in the array.  This defaults to one (1).
@@ -121,6 +121,40 @@ int plc_tag_unlock(plc_tag tag);
 ```
 **Returns** an error code.  
 
+Use it like this (example taken from multithread_plc5.c):
+
+```c
+	do {
+		rc = plc_tag_lock(tag);
+			
+		if(rc != PLCTAG_STATUS_OK) {
+			value = 1000;
+			break; /* punt, no lock */
+		} 
+
+		rc = plc_tag_read(tag, DATA_TIMEOUT);
+
+		if(rc != PLCTAG_STATUS_OK) {
+			value = 1001;
+		} else {
+			value =  plc_tag_get_float32(tag,0);
+		
+			/* increment the value */
+			value = (value > 500.0 ? 0.0 : value + 1.5);
+			
+			/* yes, we should be checking this return value too... */
+			plc_tag_set_float32(tag, 0, value);
+			
+			/* write the value */
+			rc = plc_tag_write(tag, DATA_TIMEOUT);
+		}
+		
+		/* yes, we should look at the return value */
+		plc_tag_unlock(tag);
+	} while(0);
+```
+
+
 ***
 
 
@@ -144,7 +178,7 @@ int plc_tag_read(plc_tag tag, int timeout);
 ```
 **Args**
 * **tag** - the opaque pointer to the tag data structure created by calling _plc_tag_create_.
-* **timeout** - A timeout value in milliseconds.  If the value is zero, the function will set up the read request and immediately return.  If the tag is greater than zero, then the function will wait up to that number of milliseconds for the read operation to complete.  If the read does not complete in the timeout period, the operation will be aborted and the function will return _PLCTAG_ERR_TIMEOUT_.
+* **timeout** - A timeout value in milliseconds.  If the value is zero, the function will set up the read request and immediately return.  If the timeout value is greater than zero, then the function will wait up to that number of milliseconds for the read operation to complete.  If the read does not complete in the timeout period, the operation will be aborted and the function will return _PLCTAG_ERR_TIMEOUT_.
 
 **Returns** the status code (one of the ones above).  _PLCTAG_STATUS_OK_ will be returned if the read operation completed successfully.  If the timeout was zero, the function will usually return _PLCTAG_STATUS_PENDING_.  If there was a failure or error, the appropriate status code will be returned.
 
@@ -167,9 +201,12 @@ int plc_tag_status(plc_tag tag);
 
 A tag can be written to the target PLC with the _plc_tag_write_ function.  The _plc_tag_set_XXX_ functions should be called first in order to set the data. 
 
-**IMPORTANT NOTE**  Some protocols, particularly Allen-Bradley's EIP, have complicated typed encoding.  Unless you are writing a very simple array of integers, call the _plc_tag_read_ function first on the tag.  This will save and reuse the type information on all subsequent writes.   This may be subject to change in future library versions.
+**Note:** If you are accessing a tag in a Logix-class PLC, the type encoding rules for AB are quite
+arcane.  In order to work around this, if you write before reading, a read will be transparently done
+first to get the type encoding data for the tag.
 
 As for _plc_tag_read_, a timeout value is passed.  If it is zero, then the write operation queues the operation for later completion and returns immediately.
+
 ```c
 int plc_tag_write(plc_tag tag, int timeout);
 ```
