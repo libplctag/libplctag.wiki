@@ -102,6 +102,28 @@ int plc_tag_destroy(plc_tag tag);
 
 ***
 
+
+
+### Controlling Multithreaded Access to a Tag
+
+Internally, the library is not designed for multithreaded use.  So, you need to wrap access to 
+API functions with a mutex or something similar.  The C API provides _plc_tag_lock_ and _plc_tag_unlock_ for use with C/C++.  However, if you are using a wrapper like Java, you should use the native synchronization facilities of that language!
+
+We did go down the path of trying to make the API calls work multithreaded but realized quickly that
+the way the API is structured makes this pointless.  For example, if you call _plc_tag_read_ from two different threads simultaneously, you must block access until the read completes **and** you read back 
+your data from the tag.
+
+In the example code, there is a small program, multithread.c, that illustrates the use of the built-in locking.
+
+```c
+int plc_tag_lock(plc_tag tag);
+int plc_tag_unlock(plc_tag tag);
+```
+**Returns** an error code.  
+
+***
+
+
 ### Aborting an Operation
 
 In some cases, the application using the library may decide to termination a pending operation on the tag.  For instance, if the tag operation was done without a timeout value, the application will do the timeout itself and will call the _plc_tag_abort_ function to stop any operation in progress.  This frees up resources internally.  The only operations that are not immediate are read and write.
