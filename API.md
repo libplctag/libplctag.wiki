@@ -49,6 +49,7 @@ Most functions return a status code.   It will be one of the following:
 * PLCTAG_ERR_REMOTE_ERR (-33) - Error reported from remote end.
 * PLCTAG_ERR_NOT_FOUND (-34) - Operation failed due to target object not found.
 * PLCTAG_ERR_ABORT (-35) - Operation aborted.
+* PLCTAG_ERR_WINSOCK (-36) - (Windows only) Error initializing/terminating use of Windows sockets.
 
 
 
