@@ -15,3 +15,4 @@ Please add your testing results here.
 | 1/5/16 | ControlLogix5555 (1756-L55/A) | LGX | Ubuntu 14.04 LTS ARMv7-A | GCC 4.8.4 | **Working** | thatcadguy |
 | 1/5/16 | SLC-5/05 (1747-L553/C) | SLC | Ubuntu 14.04 LTS ARMv7-A | GCC 4.8.4 | **Working** | thatcadguy |
 | 3/25/16 | CompactLogix L32E (1769) | LGX | Raspbian Wheezy from 2015-05-05 on Raspberry Pi-2 | GCC 4.6.3 | **Working** | mario.reif |
+| 3/31/16 | ControlLogix5571 (1756-L71) | LGX | Windows 10 IoT 10.0.14232.1000 on Raspberry Pi 3  | VS 2015 Community | **Working** | jesseruley |
