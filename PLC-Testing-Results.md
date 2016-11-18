@@ -18,3 +18,5 @@ Please add your testing results here.
 | 3/31/16 | ControlLogix5571 (1756-L71) | LGX | Windows 10 IoT 10.0.14232 on Raspberry Pi 3  | VS 2015 Community | **Working** | jesseruley |
 | 11/11/16 | ControlLogix5555 (1756-L55/A) | LGX | Lubuntu 16.04.1 LTS x64 | GCC 5.4.0 | **Working** | thatcadguy |
 | 11/11/16 | ControlLogix5555 (1756-L55/A) | LGX | Lubuntu 16.04.1 LTS x64 | Clang 3.8.0 | **Working** | thatcadguy |
+| 11/17/16 | MicroLogix 1400 (1766-L32BXB) | MLGX | Lubuntu 16.04.1 LTS x64 | GCC 5.4.0 | **Working** | thatcadguy |
+| 11/17/16 | MicroLogix 1400 (1766-L32BXB) | MLGX | Lubuntu 16.04.1 LTS x64 | Clang 3.8.0 | **Working** | thatcadguy |
