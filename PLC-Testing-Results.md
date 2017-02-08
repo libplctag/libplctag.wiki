@@ -20,3 +20,4 @@ Please add your testing results here.
 | 11/11/16 | ControlLogix5555 (1756-L55/A) | LGX | Lubuntu 16.04.1 LTS x64 | Clang 3.8.0 | **Working** | thatcadguy |
 | 11/17/16 | MicroLogix 1400 (1766-L32BXB) | MLGX | Lubuntu 16.04.1 LTS x64 | GCC 5.4.0 | **Working** | thatcadguy |
 | 11/17/16 | MicroLogix 1400 (1766-L32BXB) | MLGX | Lubuntu 16.04.1 LTS x64 | Clang 3.8.0 | **Working** | thatcadguy |
+| 2/8/17 | ControlLogix5573 (1756-L73) | LGX | Windows 7 x64 SP1  | VS 2015 Community | **Working** | AbrhmSanchez |
