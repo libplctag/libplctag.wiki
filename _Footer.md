@@ -1,0 +1,1 @@
+11/17/16	MicroLogix 1400 (1766-L32BXB)	MLGX	ubuntu 17.10 LTS x64	GCC 7.20	Working	 MemoGTober
