@@ -21,3 +21,4 @@ Please add your testing results here.
 | 11/17/16 | MicroLogix 1400 (1766-L32BXB) | MLGX | Lubuntu 16.04.1 LTS x64 | GCC 5.4.0 | **Working** | thatcadguy |
 | 11/17/16 | MicroLogix 1400 (1766-L32BXB) | MLGX | Lubuntu 16.04.1 LTS x64 | Clang 3.8.0 | **Working** | thatcadguy |
 | 2/8/17 | ControlLogix5573 (1756-L73) | LGX | Windows 7 x64 SP1  | VS 2015 Community | **Working** | AbrhmSanchez |
+| 5/1/2018 | CompactLogix L16ER (1769-L16ER/B) | LGX | Gentoo default/linux/amd64/17.0 | GCC 6.4.0 | **Working** | JiGDk7Jb4XpiF25SQ |
