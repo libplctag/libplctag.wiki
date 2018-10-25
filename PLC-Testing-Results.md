@@ -24,3 +24,4 @@ Please add your testing results here.
 | 5/1/2018 | CompactLogix L16ER (1769-L16ER/B) | LGX | Gentoo default/linux/amd64/17.0 | GCC 6.4.0 | **Working** | JiGDk7Jb4XpiF25SQ |
 | 6/3/18 | CompactLogix1769 L30ERMS | LGX | Windows 7 x64 SP1  | VS 2017 Community | **Working** | tcwang |
 | 7/11/2018 | GuardLogix 5570 (1756-L72S) | LGX | Windows 10 Enterprise x64 | VS 2017 Community | **Working** | keith-jones |
+| 10/1/2018 | ControlLogix 5570 (1756-L82) | LGX | Linux Mint / Windows 10 Profesional x64 | VS Code / VS 2017 Professional | **Working** | franklupo |
