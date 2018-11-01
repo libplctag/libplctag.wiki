@@ -25,3 +25,4 @@ Please add your testing results here.
 | 6/3/18 | CompactLogix1769 L30ERMS | LGX | Windows 7 x64 SP1  | VS 2017 Community | **Working** | tcwang |
 | 7/11/2018 | GuardLogix 5570 (1756-L72S) | LGX | Windows 10 Enterprise x64 | VS 2017 Community | **Working** | keith-jones |
 | 10/1/2018 | ControlLogix 5570 (1756-L82) | LGX | Linux Mint / Windows 10 Profesional x64 | VS Code / VS 2017 Professional | **Working** | franklupo |
+| 11/1/2018 | CompactLogix 5318 (1769-L18) | LGX | Windows 7 Enterprise x64 SP1 | VS 2017 Community (using C# Wrapper) | **Working** | jaywha |
