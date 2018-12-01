@@ -1,10 +1,11 @@
-# C API Documentation
+C API Documentation
+=====================
 
 This page describes the C API.  Please see the examples directory in the source for code.
 
-A tag is a named data element in a PLC.  Use of the term _named_ might be a little strong.  Some protocols use numbered data files or just numbered register addresses.
+A tag is a named data element in a PLC.  Use of the term _named_ might be a little strong.  Some protocols use numbered data files or just numbered register addresses.  Older PLCs such as AB PLC/5, SLC and MicroLogix use a form of logical addressing.
 
-The _plc_tag_ data type is an opaque pointer.  Behind it, all the data necessary to support the tag is hidden.  
+The library provides access to individual tags (or fields within them) with PLCs.  The tag is the fundamental unit that the library uses.   The PLCs themselves are not represented directly in the library API.   This is to easier support applications that need to monitor and manipulate data across a network of PLCs.
 
 Tags are not transparent to the network.  You must read a tag explicitly in order to get the data from the PLC.  Similarly any changes to a tag's data must be explicitly written.  
 
@@ -14,43 +15,43 @@ Most functions return a status code.   It will be one of the following:
 
 * PLCTAG_STATUS_PENDING (1) - Operation in progress. Not an error.
 * PLCTAG_STATUS_OK (0) - No error.
-* PLCTAG_ERR_NULL_PTR (-1) - A null pointer was found during processing.  Often this is returned when an argument is null.
-* PLCTAG_ERR_OUT_OF_BOUNDS (-2) - An attempt to access a value outside of the allow limits was made.  Usually this is in conjunction with accessing a data word in a tag.
-* PLCTAG_ERR_NO_MEM (-3) - Unable to allocate memory.
-* PLCTAG_ERR_LL_ADD (-4) - Unable to add to a linked list internally.  
-* PLCTAG_ERR_BAD_PARAM (-5) - Illegal or unknown parameter value.
-* PLCTAG_ERR_CREATE (-6) - Error creating a tag or internal value.
-* PLCTAG_ERR_NOT_EMPTY (-7) 
-* PLCTAG_ERR_OPEN (-8) - Error opening a socket or other OS-level item.
-* PLCTAG_ERR_SET (-9) - Error setting socket options or similar.
-* PLCTAG_ERR_WRITE (-10) - Error writing.
-* PLCTAG_ERR_TIMEOUT (-11) - Operation did not complete in the time allowed.
-* PLCTAG_ERR_TIMEOUT_ACK (-12) - Did not receive an ACK in the time allowed.
-* PLCTAG_ERR_RETRIES (-13) - Exceeded allowed number of retries.
-* PLCTAG_ERR_READ (-14) - Error reading.
-* PLCTAG_ERR_BAD_DATA (-15) - Garbled or unexpected response from remote system.
-* PLCTAG_ERR_ENCODE (-16) - Unable to encode part of the transaction.
-* PLCTAG_ERR_DECODE (-17) - Unable to decode part of the returned transaction.
-* PLCTAG_ERR_UNSUPPORTED (-18) - Unsupported operation (i.e. tag type does not support the operation).
-* PLCTAG_ERR_TOO_LONG (-19) - Argument too long. Usually a string or name.
-* PLCTAG_ERR_CLOSE (-20) - Error closing a socket or similar OS construct.
-* PLCTAG_ERR_NOT_ALLOWED (-21) - Operation not permitted.
-* PLCTAG_ERR_THREAD (-22) - Unable to set up background thread.
-* PLCTAG_ERR_NO_DATA (-23) - No data received.
-* PLCTAG_ERR_THREAD_JOIN (-24) - Unable to join with thread.
-* PLCTAG_ERR_THREAD_CREATE (-25) - Unable to create thread.
-* PLCTAG_ERR_MUTEX_DESTROY (-26) - Error while attempting to destroy OS-level mutex.
-* PLCTAG_ERR_MUTEX_UNLOCK (-27) - Error while attempting to unlock mutex.
-* PLCTAG_ERR_MUTEX_INIT (-28) - Error while attempting to initialize mutex.
-* PLCTAG_ERR_MUTEX_LOCK (-29) - Error while attempting to lock mutex.
-* PLCTAG_ERR_NOT_IMPLEMENTED (-30) - Tag operation not implemented.
-* PLCTAG_ERR_BAD_DEVICE (-31) - Illegal or unknown value for device type (CPU).
-* PLCTAG_ERR_BAD_GATEWAY (-32) - Garbled or unknown gateway IP.
-* PLCTAG_ERR_REMOTE_ERR (-33) - Error reported from remote end.
-* PLCTAG_ERR_NOT_FOUND (-34) - Operation failed due to target object not found.
-* PLCTAG_ERR_ABORT (-35) - Operation aborted.
-* PLCTAG_ERR_WINSOCK (-36) - (Windows only) Error initializing/terminating use of Windows sockets.
-
+* PLCTAG_ERR_ABORT (-1) - The operation was aborted.
+* PLCTAG_ERR_BAD_CONFIG (-2) - the operation failed due to incorrect configuration.  Usually returned from a remote system.
+* PLCTAG_ERR_BAD_CONNECTION (-3) - the connection failed for some reason.  This can mean that the remote PLC was power cycled, for instance.
+* PLCTAG_ERR_BAD_DATA (-4) - the data received from the remote PLC was undecipherable or otherwise not able to be processed.  Can also be returned from a remote system that cannot process the data sent to it.
+* PLCTAG_ERR_BAD_DEVICE (-5) - usually returned from a remote system when something addressed does not exist.
+* PLCTAG_ERR_BAD_GATEWAY (-6) - usually returned when the library is unable to connect to a remote system.
+* PLCTAG_ERR_BAD_PARAM (-7) - a common error return when something is not correct with the tag creation attribute string.
+* PLCTAG_ERR_BAD_REPLY (-8) - usually returned when the remote system returned an unexpected response.
+* PLCTAG_ERR_BAD_STATUS (-9) - usually returned by a remote system when something is not in a good state.
+* PLCTAG_ERR_CLOSE (-10) - an error occurred trying to close some resource.
+* PLCTAG_ERR_CREATE (-11) - an error occurred trying to create some internal resource.
+* PLCTAG_ERR_DUPLICATE (-12) - an error returned by a remote system when something is incorrectly duplicated (i.e. a duplicate connection ID).
+* PLCTAG_ERR_ENCODE (-13) - an error was returned when trying to encode some data such as a tag name.
+* PLCTAG_ERR_MUTEX_DESTROY (-14) - an internal library error.  It would be very unusual to see this.
+* PLCTAG_ERR_MUTEX_INIT (-15) - as above.
+* PLCTAG_ERR_MUTEX_LOCK (-16) - as above.
+* PLCTAG_ERR_MUTEX_UNLOCK (-17) - as above.
+* PLCTAG_ERR_NOT_ALLOWED (-18) - often returned from the remote system when an operation is not permitted.
+* PLCTAG_ERR_NOT_FOUND (-19) - often returned from the remote system when something is not found.
+* PLCTAG_ERR_NOT_IMPLEMENTED (-20) - returned when a valid operation is not implemented.
+* PLCTAG_ERR_NO_DATA (-21) - returned when expected data is not present.
+* PLCTAG_ERR_NO_MATCH (-22) - similar to NOT_FOUND.
+* PLCTAG_ERR_NO_MEM (-23) - returned by the library when memory allocation fails.
+* PLCTAG_ERR_NO_RESOURCES (-24) - returned by the remote system when some resource allocation fails.
+* PLCTAG_ERR_NULL_PTR (-25) - usually an internal error, but can be returned when an invalid handle is used with an API call.
+* PLCTAG_ERR_OPEN (-26) - returned when an error occurs opening a resource such as a socket.
+* PLCTAG_ERR_OUT_OF_BOUNDS (-27) - usually returned when trying to write a value into a tag outside of the tag data bounds.
+* PLCTAG_ERR_READ (-28) - returned when an error occurs during a read operation.  Usually related to socket problems.
+* PLCTAG_ERR_REMOTE_ERR (-29) - an unspecified or untranslatable remote error causes this.
+* PLCTAG_ERR_THREAD_CREATE (-30) - an internal library error.  If you see this, it is likely that everything is about to crash.
+* PLCTAG_ERR_THREAD_JOIN (-31) - another internal library error.  It is very unlikely that you will see this.
+* PLCTAG_ERR_TIMEOUT (-32) - an operation took too long and timed out.
+* PLCTAG_ERR_TOO_LARGE (-33) - more data was returned than was expected.
+* PLCTAG_ERR_TOO_SMALL (-34) - insufficient data was returned from the remote system.
+* PLCTAG_ERR_UNSUPPORTED (-35) - the operation is not supported on the remote system.
+* PLCTAG_ERR_WINSOCK (-36) - a Winsock-specific error occurred (only on Windows).
+* PLCTAG_ERR_WRITE (-37) - an error occurred trying to write, usually to a socket.
 
 
 
