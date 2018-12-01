@@ -64,10 +64,10 @@ In order to create a tag, you must know what protocol you are going to use and a
 
 
 ```c
-plc_tag plc_tag_create(const char *attrib_str);
+int32_t plc_tag_create(const char *attrib_str, int timeout);
 ```
 
-**Returns** an opaque pointer to a tag in most cases.  If there was an error that prevented any creation of the tag at all (i.e. no memory), a NULL pointer will be returned.
+**Returns** an opaque integer handle to a tag in most cases.  If there was an error that prevented any creation of the tag at all (i.e. no memory), a negative value will be returned.  The value will be one of the above errors.
 
 The _attrib_str_ argument depends on the protocol type.  It is not copied or kept internally, the caller is responsible for managing it.  For AB EIP, the following values apply:
 
@@ -80,14 +80,12 @@ The _attrib_str_ argument depends on the protocol type.  It is not copied or kep
 * **elem_size**=4 - **Required.** The size of an element in bytes.  The tag is assumed to be composed of elements of the same size.   For structure tags, use the total size of the structure.
 * **elem_count**=10 - **Optional.** The number of elements in the array.  This defaults to one (1).
 * **name**=myDINTArray - **Required** The textual name of the tag to access.  The name is anything allowed by the protocol.  E.g. _myDataStruct.rotationTimer.ACC_, myDINTArray[42] etc.
-* **share_session**=1 - **Optional.** Defaults to 1.  This enables/disables the tag from sharing a TCP connection with other tags that have the exact same gateway.
-
-**Note** The _share_session_ option is somewhat dangerous. A value of one (1) is default and will allow all tags created with the same gateway (that want shared sessions) to use the same TCP socket to connect to the gateway.  A value of zero (0) will create a new TCP socket for the tag.  PLCs often have extremely limited TCP resources, so use zero carefully and do a lot of testing first.  PCs have far more network stack resources than PLCs.  Even relatively modern PLCs can be overwhelmed by reading 100 tags frequently.  A relatively new ENBT module for an Allen-Bradley/Rockwell ControlLogix system can only support 64 TCP connections.
+* **debug**=1-5 - **Optional** allows the selection of varying levels of debugging output.  1 shows only the more urgent problems.   5 shows almost every action within the library and will generate a very large amount of output.  Generally 3 or 4 is most useful when debugging.
 
 **Example**
 
 ```c
-plc_tag tag = plc_tag_create("protocol=ab_eip&gateway=192.168.1.42&path=1,0&cpu=LGX&elem_size=4&elem_count=10&name=myDINTArray");
+plc_tag tag = plc_tag_create("protocol=ab_eip&gateway=192.168.1.42&path=1,0&cpu=LGX&elem_size=4&elem_count=10&name=myDINTArray", 1000);
 ```
 
 
@@ -108,12 +106,7 @@ int plc_tag_destroy(plc_tag tag);
 
 ### Controlling Multithreaded Access to a Tag
 
-Internally, the library is not designed for multithreaded use.  So, you need to wrap access to 
-API functions with a mutex or something similar.  The C API provides _plc_tag_lock_ and _plc_tag_unlock_ for use with C/C++.  However, if you are using a wrapper like Java, you should use the native synchronization facilities of that language!
-
-We did go down the path of trying to make the API calls work multithreaded but realized quickly that
-the way the API is structured makes this pointless.  For example, if you call _plc_tag_read_ from two different threads simultaneously, you must block access until the read completes **and** you read back 
-your data from the tag.
+The library is designed for multithreaded use.  But only within single API calls.   So, you need to wrap access to API functions with a mutex or something similar if you want to guard access to sequences of API calls.  The C API provides _plc_tag_lock_ and _plc_tag_unlock_ for use with C/C++.  However, if you are using a wrapper like Java, you should use the native synchronization facilities of that language!
 
 In the example code, there is a small program, multithread.c, that illustrates the use of the built-in locking.
 
@@ -162,7 +155,10 @@ Use it like this (example taken from multithread_plc5.c):
 
 ### Aborting an Operation
 
-In some cases, the application using the library may decide to termination a pending operation on the tag.  For instance, if the tag operation was done without a timeout value, the application will do the timeout itself and will call the _plc_tag_abort_ function to stop any operation in progress.  This frees up resources internally.  The only operations that are not immediate are read and write.
+In some cases, the application using the library may decide to termination a pending operation on the tag.  For instance, if the tag operation was done without a timeout value, the application will do the timeout itself and will call the _plc_tag_abort_ function to stop any operation in progress.  This frees up resources internally.  
+
+Though this operation immediately returns, it may take some amount of time for the operation to clear any internal queues if it was in flight at the time of the call.  This is generally a very short period of time (milliseconds) and will not usually impact subsequent API calls.
+
 
 ```c
 int plc_tag_abort(plc_tag tag);
