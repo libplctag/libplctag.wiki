@@ -1,4 +1,4 @@
-C API Documentation
+C API Documentation (2.0 API)
 =====================
 
 This page describes the C API.  Please see the examples directory in the source for code.
@@ -67,7 +67,7 @@ In order to create a tag, you must know what protocol you are going to use and a
 int32_t plc_tag_create(const char *attrib_str, int timeout);
 ```
 
-**Returns** an opaque integer handle to a tag in most cases.  If there was an error that prevented any creation of the tag at all (i.e. no memory), a negative value will be returned.  The value will be one of the above errors.
+**Returns** an integer handle to a tag in most cases.  If there was an error that prevented any creation of the tag at all (i.e. no memory), a negative value will be returned.  The value will be one of the above errors.
 
 The _attrib_str_ argument depends on the protocol type.  It is not copied or kept internally, the caller is responsible for managing it.  For AB EIP, the following values apply:
 
@@ -79,13 +79,13 @@ The _attrib_str_ argument depends on the protocol type.  It is not copied or kep
 * **cpu**=LGX - **Required.** Case-insensitive.  Can be any one of _compactlogix_, _clgx_, _lgx_, _controllogix_, _contrologix_ (I kant spel), _flexlogix_, or _flgx_.
 * **elem_size**=4 - **Required.** The size of an element in bytes.  The tag is assumed to be composed of elements of the same size.   For structure tags, use the total size of the structure.
 * **elem_count**=10 - **Optional.** The number of elements in the array.  This defaults to one (1).
-* **name**=myDINTArray - **Required** The textual name of the tag to access.  The name is anything allowed by the protocol.  E.g. _myDataStruct.rotationTimer.ACC_, myDINTArray[42] etc.
+* **name**=myDINTArray - **Required** The textual name of the tag to access.  The name is anything allowed by the protocol.  E.g. _myDataStruct.rotationTimer.ACC_, _myDINTArray[42]_ etc.
 * **debug**=1-5 - **Optional** allows the selection of varying levels of debugging output.  1 shows only the more urgent problems.   5 shows almost every action within the library and will generate a very large amount of output.  Generally 3 or 4 is most useful when debugging.
 
 **Example**
 
 ```c
-plc_tag tag = plc_tag_create("protocol=ab_eip&gateway=192.168.1.42&path=1,0&cpu=LGX&elem_size=4&elem_count=10&name=myDINTArray", 1000);
+int32_t tag = plc_tag_create("protocol=ab_eip&gateway=192.168.1.42&path=1,0&cpu=LGX&elem_size=4&elem_count=10&name=myDINTArray", 1000);
 ```
 
 
@@ -96,7 +96,7 @@ plc_tag tag = plc_tag_create("protocol=ab_eip&gateway=192.168.1.42&path=1,0&cpu=
 Tags use internal resources and must be freed.  **DO NOT** use _free()_.  Tags are more than a single block of memory internally (though we'd like that level of simplicity).  To free a tag, the _plt_tag_destroy_ function must be called:
 
 ```c
-int plc_tag_destroy(plc_tag tag);
+int plc_tag_destroy(int32_t tag);
 ```
 **Returns** an error code from above.  
 
@@ -111,8 +111,8 @@ The library is designed for multithreaded use.  But only within single API calls
 In the example code, there is a small program, multithread.c, that illustrates the use of the built-in locking.
 
 ```c
-int plc_tag_lock(plc_tag tag);
-int plc_tag_unlock(plc_tag tag);
+int plc_tag_lock(int32_t tag);
+int plc_tag_unlock(int32_t tag);
 ```
 **Returns** an error code.  
 
@@ -121,14 +121,12 @@ Use it like this (example taken from multithread_plc5.c):
 ```c
 	do {
 		rc = plc_tag_lock(tag);
-			
 		if(rc != PLCTAG_STATUS_OK) {
 			value = 1000;
 			break; /* punt, no lock */
 		} 
 
 		rc = plc_tag_read(tag, DATA_TIMEOUT);
-
 		if(rc != PLCTAG_STATUS_OK) {
 			value = 1001;
 		} else {
@@ -161,7 +159,7 @@ Though this operation immediately returns, it may take some amount of time for t
 
 
 ```c
-int plc_tag_abort(plc_tag tag);
+int plc_tag_abort(int32_t tag);
 ```
 **Returns** an error code from above.  
 
@@ -172,13 +170,13 @@ int plc_tag_abort(plc_tag tag);
 Reading a tag brings the data at the time of read into the local memory of the PC running the library.  The data is not automatically kept up to date.  If you need to find out the data periodically, you need to read the tag periodically.
 
 ```c
-int plc_tag_read(plc_tag tag, int timeout);
+int plc_tag_read(int32_t tag, int timeout);
 ```
 **Args**
-* **tag** - the opaque pointer to the tag data structure created by calling _plc_tag_create_.
+* **tag** - the handle to the tag created by calling _plc_tag_create_.
 * **timeout** - A timeout value in milliseconds.  If the value is zero, the function will set up the read request and immediately return.  If the timeout value is greater than zero, then the function will wait up to that number of milliseconds for the read operation to complete.  If the read does not complete in the timeout period, the operation will be aborted and the function will return _PLCTAG_ERR_TIMEOUT_.
 
-**Returns** the status code (one of the ones above).  _PLCTAG_STATUS_OK_ will be returned if the read operation completed successfully.  If the timeout was zero, the function will usually return _PLCTAG_STATUS_PENDING_.  If there was a failure or error, the appropriate status code will be returned.
+**Returns** the status code (one of the ones above).  _PLCTAG_STATUS_OK_ will be returned if the read operation completed successfully.  If the timeout was zero, the function will usually return _PLCTAG_STATUS_PENDING_.  If there was a failure or error, the negative appropriate status code will be returned.
 
 
 ***
@@ -188,7 +186,7 @@ int plc_tag_read(plc_tag tag, int timeout);
 The status of a tag can be retrieved with the _plc_tag_status_ function.  If there is an operation pending, this will return _PLCTAG_STATUS_PENDING_.  All API operations set the tag status.  
 
 ```c
-int plc_tag_status(plc_tag tag);
+int plc_tag_status(int32_t tag);
 ```
 **Returns** the status code representing the current tag status.
 
@@ -206,7 +204,7 @@ first to get the type encoding data for the tag.
 As for _plc_tag_read_, a timeout value is passed.  If it is zero, then the write operation queues the operation for later completion and returns immediately.
 
 ```c
-int plc_tag_write(plc_tag tag, int timeout);
+int plc_tag_write(int32_t tag, int timeout);
 ```
 **Returns** the status of the operation.  Return values as for _plc_tag_read_.
 
@@ -218,7 +216,7 @@ int plc_tag_write(plc_tag tag, int timeout);
 The _plc_tag_size_ function retrieves the size of the tag in bytes.  If there is an error (they are negative) that will be returned instead.
 
 ```c
-int plc_tag_get_size(plc_tag tag);
+int plc_tag_get_size(int32_t tag);
 ```
 **Returns** The size of the tag data in bytes or the error code (negative values).
 
@@ -233,8 +231,8 @@ The getter functions return the value of the size in the function name from the 
 
 The setter functions do the opposite and put the passed value (using the appropriate number of bytes) at the passed byte offset in the tag's data.
 
-Unsigned getters return the appropriate INT_MAX value for the type size on error.  I.e. _plc_tag_get_uint16_ 
-returns 65535 if there is an error.  You can check for this value and then call _plc_tag_status_ to determine what went wrong.  Signed getters return the appropriate INT_MIN value on error.
+Unsigned getters return the appropriate _UINT_MAX_ value for the type size on error.  I.e. _plc_tag_get_uint16_ 
+returns 65535 if there is an error.  You can check for this value and then call _plc_tag_status_ to determine what went wrong.  Signed getters return the appropriate _INT_MIN_ value on error.
 
 Setters return one of the status codes above.  If there is no error then _PLCTAG_STATUS_OK_ will be returned.
 
@@ -243,24 +241,37 @@ Setters return one of the status codes above.  If there is no error then _PLCTAG
 All getters and setters convert their data into the correct endian type.  A setter will convert the host endian data into the target endian data.  A getter will convert the target endian data it retrieves into the host endian format.
 
 ```c
-uint32_t plc_tag_get_uint32(plc_tag tag, int offset);
-int plc_tag_set_uint32(plc_tag tag, int offset, uint32_t val);
+uint64_t plc_tag_get_uint64(int32_t tag, int offset);
+int plc_tag_set_uint64(int32_t tag, int offset, uint64_t val);
 
-int32_t plc_tag_get_int32(plc_tag tag, int offset);
-int plc_tag_set_int32(plc_tag, int offset, int32_t val);
+int64_t plc_tag_get_int64(int32_t tag, int offset);
+int plc_tag_set_int64(int32_t, int offset, int64_t val);
 
-uint16_t plc_tag_get_uint16(plc_tag tag, int offset);
-int plc_tag_set_uint16(plc_tag tag, int offset, uint16_t val);
 
-int16_t plc_tag_get_int16(plc_tag tag, int offset);
-int plc_tag_set_int16(plc_tag, int offset, int16_t val);
+uint32_t plc_tag_get_uint32(int32_t tag, int offset);
+int plc_tag_set_uint32(int32_t tag, int offset, uint32_t val);
 
-uint8_t plc_tag_get_uint8(plc_tag tag, int offset);
-int plc_tag_set_uint8(plc_tag tag, int offset, uint8_t val);
+int32_t plc_tag_get_int32(int32_t tag, int offset);
+int plc_tag_set_int32(int32_t, int offset, int32_t val);
 
-int8_t plc_tag_get_int8(plc_tag tag, int offset);
-int plc_tag_set_int8(plc_tag, int offset, int8_t val);
 
-float plc_tag_get_float32(plc_tag tag, int offset);
-int plc_tag_set_float32(plc_tag tag, int offset, float val);
+uint16_t plc_tag_get_uint16(int32_t tag, int offset);
+int plc_tag_set_uint16(int32_t tag, int offset, uint16_t val);
+
+int16_t plc_tag_get_int16(int32_t tag, int offset);
+int plc_tag_set_int16(int32_t, int offset, int16_t val);
+
+
+uint8_t plc_tag_get_uint8(int32_t tag, int offset);
+int plc_tag_set_uint8(int32_t tag, int offset, uint8_t val);
+
+int8_t plc_tag_get_int8(int32_t tag, int offset);
+int plc_tag_set_int8(int32_t, int offset, int8_t val);
+
+
+double plc_tag_get_float64(int32_t tag, int offset);
+int plc_tag_set_float64(int32_t tag, int offset, double val);
+
+float plc_tag_get_float32(int32_t tag, int offset);
+int plc_tag_set_float32(int32_t tag, int offset, float val);
 ```
