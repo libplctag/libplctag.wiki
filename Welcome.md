@@ -30,7 +30,6 @@ make any submitted patches under the same LGPL license we use.  We will not
 take any patches under the GPL license or licenses that are incompatible with the 
 LGPL.
 
-We will be setting up forums or a mailing list to support this library.  Look
-here to find out when that happens.
+We have a forum set up on Google here: [libplctag forum](https://groups.google.com/forum/#!forum/libplctag)
 
-- the Process Control Engineering team.
+Thanks for looking at the library!
