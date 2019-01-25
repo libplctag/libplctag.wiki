@@ -26,3 +26,7 @@ Please add your testing results here.
 | 7/11/2018 | GuardLogix 5570 (1756-L72S) | LGX | Windows 10 Enterprise x64 | VS 2017 Community | **Working** | keith-jones |
 | 10/1/2018 | ControlLogix 5580 (1756-L82ES) | LGX | Linux Mint / Windows 10 Profesional x64 | VS Code / VS 2017 Professional | **Working** | franklupo (Mavert Mario Averoldi)|
 | 11/1/2018 | CompactLogix 5318 (1769-L18) | LGX | Windows 7 Enterprise x64 SP1 | VS 2017 Community (using C# Wrapper) | **Working** | jaywha |
+| 1/5/2019 | MicroLogix 1400 (1766-L32BXB) | MLGX | Debian GNU/Linux 9 (via WSL on Windows 10 x64) | GCC 6.3.0 | **Working** | thatcadguy |
+| 1/5/2019 | MicroLogix 1400 (1766-L32BXB) | MLGX | Debian GNU/Linux 9 (via WSL on Windows 10 x64) | Clang 3.8.1 | **Working** | thatcadguy |
+| 1/5/2019 | MicroLogix 1400 (1766-L32BXB) | MLGX | Debian GNU/Linux 9 (ARMv7) | GCC 6.3.0 | **Working** | thatcadguy |
+| 1/5/2019 | MicroLogix 1400 (1766-L32BXB) | MLGX | Debian GNU/Linux 9 (ARMv7) | Clang 3.8.1 | **Working** | thatcadguy |
