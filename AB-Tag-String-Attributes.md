@@ -9,6 +9,7 @@ It is important to get these attributes as accurate as possible.   Certain featu
 
 | Attribute | Value | Notes |
 | --------- | ----- | ----- |
+| auto_disconnect_ms | number of milliseconds to idle before disconnecting from the PLC | This value defaults to 5000ms.   A value of 0 will disable automatic idle disconnection.  It must be 0 for all tags for the given PLC.   Any tag which has a non-zero value will "win" and idle disconnection will be re-enabled. |
 | cpu | lgx | Tell the library that this tag is in a Control Logix-class PLC. |
 |  | logix | synonym for `lgx` |
 |  | controllogix | synonym for `lgx` |
