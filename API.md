@@ -69,18 +69,7 @@ int32_t plc_tag_create(const char *attrib_str, int timeout);
 
 **Returns** an integer handle to a tag in most cases.  If there was an error that prevented any creation of the tag at all (i.e. no memory), a negative value will be returned.  The value will be one of the above errors.
 
-The _attrib_str_ argument depends on the protocol type.  It is not copied or kept internally, the caller is responsible for managing it.  For tag string options see the [AB Tag String Attributes](https://github.com/kyle-github/libplctag/wiki/AB-Tag-String-Attributes) wiki page.
-
-**Allen-Bradley EIP-specific Options**
-
-* **protocol**=ab_eip - **Required.**  Currently only ab_eip supported.
-* **gateway**=192.168.1.42 - **Required.** IP address of the gateway for this protocol.  Could be the IP address of the PLC you want to access.
-* **path**=1,0 - **Required for LGX, Optional for PLC/SLC/MLGX** IOI path to access the PLC from the gateway.  This example translates as _BACKPLANE_->_SLOT 0_.
-* **cpu**=LGX - **Required.** Case-insensitive.  Can be any one of _compactlogix_, _clgx_, _lgx_, _controllogix_, _contrologix_ (I kant spel), _flexlogix_, or _flgx_.
-* **elem_size**=4 - **Required.** The size of an element in bytes.  The tag is assumed to be composed of elements of the same size.   For structure tags, use the total size of the structure.
-* **elem_count**=10 - **Optional.** The number of elements in the array.  This defaults to one (1).
-* **name**=myDINTArray - **Required** The textual name of the tag to access.  The name is anything allowed by the protocol.  E.g. _myDataStruct.rotationTimer.ACC_, _myDINTArray[42]_ etc.
-* **debug**=1-5 - **Optional** allows the selection of varying levels of debugging output.  1 shows only the more urgent problems.   5 shows almost every action within the library and will generate a very large amount of output.  Generally 3 or 4 is most useful when debugging.
+The _attrib_str_ argument depends on the protocol type.  It is not copied or kept internally, the caller is responsible for managing it.  For tag string options see the [AB Tag String Attributes](https://github.com/kyle-github/libplctag/wiki/Tag-String-Attributes) wiki page.
 
 **Example**
 
