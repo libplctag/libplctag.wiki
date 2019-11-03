@@ -3,13 +3,15 @@ Introduction
 
 The AB PLC tag types support various attributes.   See the following table for AB-specific values and features.
 
-Note that attributes (and values) are case-insensitive unless otherwise noted.  Attributes in **bold** are required.
+Note that attributes (and values) are case-insensitive unless otherwise noted.  
 
 It is important to get these attributes as accurate as possible.   Certain features or specializations of the protocol are turned on or off depending on the specific attributes.
 
+Attributes in **bold** are required.
+
+
 | Attribute | Value | Notes |
 | --------- | ----- | ----- |
-| auto_disconnect_ms | number of milliseconds to idle before disconnecting from the PLC.  Valid values are from 1 to 20000ms (20 seconds) | This value defaults to 20000ms.  |
 | **cpu** | lgx | Tell the library that this tag is in a Control Logix-class PLC. |
 |  | logix | synonym for `lgx` |
 |  | controllogix | synonym for `lgx` |
@@ -36,5 +38,6 @@ It is important to get these attributes as accurate as possible.   Certain featu
 | **path** | CIP path to PLC CPU | This attribute is required for Compact Logix tags and for tags using a DH+ protocol bridge (i.e. a DHRIO module) to get to a PLC/5 PLC on a remote DH+ link.  The attribute is not allowed on direct PLC/5, SLC 500, Micrologix or Micrologix 800 connections. |
 | plc | see `cpu` attribute | The attribute `plc` can be used in place of the attribute `cpu`. |
 | read_cache_ms | integer number of milliseconds to cache read data. | Use this attribute to cause the tag read operations to cache data the requested number of milliseconds.   This can be used to lower the actual number of requests against the PLC.  Example read_cache_ms=100 will result in read operations no more often than once every 100 milliseconds. |
+| use_connected_msg | 1 = use CIP connection, 0 = use UCMM | Control whether to use connected or unconnected messaging.  Only valid on Logix-class PLCs.   Connected messaging is required on Micro800 and DH+ bridged links. |
 
 
