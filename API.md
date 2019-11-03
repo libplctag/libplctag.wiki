@@ -69,7 +69,7 @@ int32_t plc_tag_create(const char *attrib_str, int timeout);
 
 **Returns** an integer handle to a tag in most cases.  If there was an error that prevented any creation of the tag at all (i.e. no memory), a negative value will be returned.  The value will be one of the above errors.
 
-The _attrib_str_ argument depends on the protocol type.  It is not copied or kept internally, the caller is responsible for managing it.  For AB EIP, the following values apply:
+The _attrib_str_ argument depends on the protocol type.  It is not copied or kept internally, the caller is responsible for managing it.  For tag string options see the [AB Tag String Attributes](https://github.com/kyle-github/libplctag/wiki/AB-Tag-String-Attributes) wiki page.
 
 **Allen-Bradley EIP-specific Options**
 
