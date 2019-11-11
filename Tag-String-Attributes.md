@@ -40,7 +40,7 @@ Attributes in **bold** are required.
 |  | lgx-pccc | synonym for `lgxpccc` |
 |  | logix-pccc | synonym for `lgxpccc` |
 |  | lgx-plc5 | synonym for `lgxpccc` |
-|  | micrologix800 | Tell the library that this tag is in a Micrologix 800-class PLC. |
+|  | micrologix800 | Tell the library that this tag is in a Micro800-class PLC. |
 |  | mlgx800 | synonym for `micrologix800` |
 |  | micro800 | synonym for `micrologix800` |
 |  | micrologix | Tell the library that this tag is in a Micrologix PLC. |
