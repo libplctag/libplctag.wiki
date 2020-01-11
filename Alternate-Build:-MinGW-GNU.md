@@ -11,11 +11,13 @@ Step by step procedure:
     Add CMake (C:\Program Files\CMake\bin) to the system PATH, can be done while installing it.
 
 2. Download and install MinGW64:
+
     https://sourceforge.net/projects/mingw-w64/files/Toolchains%20targetting%20Win32/Personal%20Builds/mingw-builds/installer/mingw-w64-install.exe/download/mingw-w64-install.exe
 
     Install using the default settings
 
 3. Download and unzip the library "libplctag-master", for example C:\libplctag-master;
+    
     In folder C:\libplctag-master, create a new folder "Build";
 
     Edit file C:\libplctag-master\CMakeLists.txt,
@@ -27,7 +29,7 @@ Step by step procedure:
     SET(CMAKE_C_FLAGS "-m32 -mno-ms-bitfields -D_WIN32_WINNT=0x0600 -DLIBPLCTAGDLL_EXPORTS=1")
     SET(CMAKE_CXX_COMPILER g++.exe)
     SET(CMAKE_CXX_FLAGS "-m32 -mno-ms-bitfields -D_WIN32_WINNT=0x0600 -DLIBPLCTAGDLL_EXPORTS=1")
-
+```
 
 Before lines:
 
@@ -41,14 +43,14 @@ Before lines:
 4. Code modifications:
     Edit file: C:\libplctag-master\src\platform\windows\platform.h
 
-    Replace:
+Replace:
 
 ```
     #define START_PACK __pragma( pack(push, 1) )
     #define END_PACK   __pragma( pack(pop) )
 ```
 
-    By:
+By:
 
 ``` 
     #ifdef _MSC_VER
