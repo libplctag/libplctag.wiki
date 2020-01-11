@@ -27,9 +27,9 @@ Step by step procedure:
     SET(CMAKE_C_FLAGS "-m32 -mno-ms-bitfields -D_WIN32_WINNT=0x0600 -DLIBPLCTAGDLL_EXPORTS=1")
     SET(CMAKE_CXX_COMPILER g++.exe)
     SET(CMAKE_CXX_FLAGS "-m32 -mno-ms-bitfields -D_WIN32_WINNT=0x0600 -DLIBPLCTAGDLL_EXPORTS=1")
-```
 
-    Before lines:
+
+Before lines:
 
 ```
     # this is the root libplctag project
