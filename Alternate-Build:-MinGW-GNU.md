@@ -21,16 +21,20 @@ Step by step procedure:
     Edit file C:\libplctag-master\CMakeLists.txt,
 
     Insert:
-
+    
+```
     SET(CMAKE_C_COMPILER gcc.exe)
     SET(CMAKE_C_FLAGS "-m32 -mno-ms-bitfields -D_WIN32_WINNT=0x0600 -DLIBPLCTAGDLL_EXPORTS=1")
     SET(CMAKE_CXX_COMPILER g++.exe)
     SET(CMAKE_CXX_FLAGS "-m32 -mno-ms-bitfields -D_WIN32_WINNT=0x0600 -DLIBPLCTAGDLL_EXPORTS=1")
+```
 
     Before lines:
 
-    `# this is the root libplctag project`
-    `project (libplctag_project)`
+```
+    # this is the root libplctag project
+    project (libplctag_project)
+```
 
     Save and close file.
 
@@ -39,11 +43,14 @@ Step by step procedure:
 
     Replace:
 
+```
     #define START_PACK __pragma( pack(push, 1) )
     #define END_PACK   __pragma( pack(pop) )
+```
 
     By:
- 
+
+``` 
     #ifdef _MSC_VER
         #define START_PACK __pragma( pack(push, 1) )
         #define END_PACK   __pragma( pack(pop) )
@@ -51,20 +58,23 @@ Step by step procedure:
         #define START_PACK          
         #define END_PACK  __attribute__((packed))   
     #endif
+```
 
-    AND
+    And replace:
 
-    Replace:
-    
+```    
     #define __PRETTY_FUNCTION__  __FUNCTION__
+```
 
     By:
 
+```
     #ifdef _MSC_VER
         #define __PRETTY_FUNCTION__  __FUNCTION__
     #else
         #define __PRETTY_FUNCTION__  __func__
     #endif
+```
 
 
     Save and close file.
@@ -73,24 +83,28 @@ Step by step procedure:
 
     Replace:
 
+```
     #ifdef _WIN32
         #define __func__ __FUNCTION__
     #endif
+```
 
     By:
 
+```
     #if defined(_WIN32) && defined(_MSC_VER)
         #define __func__ __FUNCTION__
     #endif
-
+```
     Save and close file.
 
 5. To build the library:
 
-> In Windows Start menu, click on MinGW-W64\Run Terminal;
+    In Windows Start menu, click on MinGW-W64\Run Terminal;
 
-> This will add the MinGW directory to the system PATH and open the Windows command terminal.
-> Enter command lines:
+    This will add the MinGW directory to the system PATH and open the Windows command terminal.
+
+    Enter command lines:
 > > C: <Enter>
 > > cd libplctag-master\Build <Enter>
 > > cmake -G "MinGW Makefiles" .. <Enter>
