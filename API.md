@@ -1,4 +1,4 @@
-C API Documentation (2.0 API)
+C API Documentation (2.1 API)
 =====================
 
 This page describes the C API.  Please see the examples directory in the source for code.
@@ -52,7 +52,8 @@ Most functions return a status code.   It will be one of the following:
 * PLCTAG_ERR_UNSUPPORTED (-35) - the operation is not supported on the remote system.
 * PLCTAG_ERR_WINSOCK (-36) - a Winsock-specific error occurred (only on Windows).
 * PLCTAG_ERR_WRITE (-37) - an error occurred trying to write, usually to a socket.
-
+* PLCTAG_ERR_PARTIAL (-38) - partial data was received or something was unexpectedly incomplete.
+* PLCTAG_ERR_BUSY (-39) - the operation cannot be performed as some other operation is taking place.
 
 
 ### Creating a Tag
@@ -69,7 +70,7 @@ int32_t plc_tag_create(const char *attrib_str, int timeout);
 
 **Returns** an integer handle to a tag in most cases.  If there was an error that prevented any creation of the tag at all (i.e. no memory), a negative value will be returned.  The value will be one of the above errors.
 
-The _attrib_str_ argument depends on the protocol type.  It is not copied or kept internally, the caller is responsible for managing it.  For tag string options see the [Tag String Attributes](https://github.com/kyle-github/libplctag/wiki/Tag-String-Attributes) wiki page.
+The _attrib_str_ argument depends on the protocol type.  The caller is responsible for managing the memory of the attribute string.  For tag string options see the [Tag String Attributes](https://github.com/kyle-github/libplctag/wiki/Tag-String-Attributes) wiki page.
 
 **Example**
 
@@ -91,7 +92,44 @@ int plc_tag_destroy(int32_t tag);
 
 ***
 
+### Shutting Down the Library
 
+Some wrappers and systems are not able to trigger the standard POSIX or Windows functions when the library is being unloaded or the program is shutting down.   In those cases, you can call
+
+```c
+void plc_tag_shutdown(void);
+```
+
+After this function returns, the library will have cleaned up all internal threads and resources.   You can immediately turn around and call `plc_tag_create()` again and the library will start up again.
+
+***
+
+### Callbacks
+
+The callback API comprises two functions:
+
+```c
+int plc_tag_register_callback(int32_t tag_id, void (*tag_callback_func)(int32_t tag_id, int event, int status));
+int plc_tag_unregister_callback(int32_t tag_id);
+```
+
+Each tag may have zero or one callback functions registered.   Attempting to register a callback on a tag with a callback will return the error PLCTAG_ERR_DUPLICATE.  A successful registration will return PLCTAG_STATUS_OK.  
+Attempting to unregister a callback from a tag without one will return PLCTAG_ERR_NOT_FOUND.  If there is a callback registered on the tag, it will be removed and PLCTAG_STATUS_OK returned.
+
+The library provides a function to register a callback on a tag.   The following events generate a call to the callback function:
+* PLCTAG_EVENT_READ_STARTED (1) - a read of the tag has been requested.  The callback is called immediately before the underlying protocol implementation is called.
+* PLCTAG_EVENT_READ_COMPLETED (2) - The callback is called after a read completes.  The final status of the read is passed to the callback as well.
+* PLCTAG_EVENT_WRITE_STARTED (3) - As with reads, the callback is called when a write is requested.   The callback can change the data in the tag and the changes will be sent to the PLC.
+* PLCTAG_EVENT_WRITE_COMPLETED (4) - The callback is called when the PLC indicates that the write has completed.  The status of the write is passed to the callback.
+* PLCTAG_EVENT_ABORTED (5) - The callback function is called when something calls plc_tag_abort() on the tag.
+* PLCTAG_EVENT_DESTROYED (6) - The callback function is called when the tag is being destroyed.   It is not safe to call any API functions on the tag at this time.  This is purely for the callback to manage any application state.
+
+Callbacks have some restrictions:
+1. Do not do anything that could block!
+2. The callback function _may_ be called by an internal thread in the library.  Your code is responsible for ensuring safe access to the internals of your application.   Some events will result in the callback being called in the same thread that called the underlying API function.  For instance, when your code calls plc_tag_abort(), the callback will be called in the same thread context.   If you are using asychronous calls to read and write tags, the callback will be called by one of the library's internal threads.   Do not assume either case!
+3. Callbacks are called for all six of the entry points listed above.   The event parameter passed to the callback function tells your application which event is happening.
+
+***
 
 ### Controlling Multithreaded Access to a Tag
 
@@ -264,3 +302,14 @@ int plc_tag_set_float64(int32_t tag, int offset, double val);
 float plc_tag_get_float32(int32_t tag, int offset);
 int plc_tag_set_float32(int32_t tag, int offset, float val);
 ```
+
+### Tag Internal Attribute Functions
+
+Some tag internal attributes are exposed via the following functions:
+
+```c
+int plc_tag_get_int_attribute(int32_t tag, const char *attrib_name, int default_value);
+int plc_tag_set_int_attribute(int32_t tag, const char *attrib_name, int new_value);
+```
+
+TBD - Need more documentation here!
