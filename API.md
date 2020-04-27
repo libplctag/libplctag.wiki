@@ -295,6 +295,8 @@ int plc_tag_set_uint8(int32_t tag, int offset, uint8_t val);
 int8_t plc_tag_get_int8(int32_t tag, int offset);
 int plc_tag_set_int8(int32_t, int offset, int8_t val);
 
+int plc_tag_get_bit(int32_t tag, int offset_bit);
+int plc_tag_set_bit(int32_t tag, int offset_bit, int val);
 
 double plc_tag_get_float64(int32_t tag, int offset);
 int plc_tag_set_float64(int32_t tag, int offset, double val);
@@ -302,6 +304,13 @@ int plc_tag_set_float64(int32_t tag, int offset, double val);
 float plc_tag_get_float32(int32_t tag, int offset);
 int plc_tag_set_float32(int32_t tag, int offset, float val);
 ```
+
+### Handling Single Bits
+
+There are two main ways to handle individual bits in the library for tags that are not BOOL types.
+1. Do it yourself.   Pull down the word containing the bits you want to read and mask them off yourself.  This is fast and you can check multiple bits at the same time in one read operation.   However, writing is dangerous!  If there is anything other than your program writing to that word, you can overwrite other changes.  Note that the `plc_tag_get_bit()` and `plc_tag_set_bit()` functions work on any integer tag.
+2. (on ControlLogix, CompactLogix and Micro8xx) you can suffix your tag name with a period and a number indicating the bit.  E.g. `protocol=ab-eip&gateway=....&name=MyIntTag.23`.   This example will get the 24th bit (counting starts at zero!).   You will only be able to read an write that single bit with the tag.   
+You can use most of the accessor functions and will get either 1 or 0 depending on the bit's state.   Writes are safe (at least as far as the CIP protocol allows) by internally sending a double mask for OR-ing to set a bit and AND-ing to clear a bit.
 
 ### Tag Internal Attribute Functions
 
