@@ -11,6 +11,14 @@ Tags are not transparent to the network.  You must read a tag explicitly in orde
 
 Tags are treated like arrays.  A tag that contains a single data element is treated like an array of size one.
 
+## Tag Model
+
+Before describing the concrete parts of the API a brief explanation of the model is needed.   The library models each tag as an individual handle that your program can use.   There is no exposed concept of a PLC.  Just tags.   Tags are the only core concept the library exposes to your program.  
+
+Tag handles are designed to be very long lived.   They can live weeks or months.   In order to use the library to its full potential, it is important to note this.   Setting up and tearing down connections to a PLC are the heaviest operations possible.   They take significant time and multiple packets to handshake the connection set up.
+
+Your program directly controls the lifetime of a handle.   It creates one through the `plc_tag_create()` function and frees the resources used with the `plc_tag_destroy()` function.   All other resources are handled internally within the library.  The limit on tag handle IDs is on the order of several hundred million.  You will likely run into system constraints such as available memory, network bandwidth and CPU long before exhausting the internal limits of the library.
+
 ## Status Codes
 
 Most functions return a status code.   It will be one of the following:
@@ -81,7 +89,7 @@ int32_t tag = plc_tag_create("protocol=ab_eip&gateway=192.168.1.42&path=1,0&cpu=
 
 ### Destroying a Tag
 
-Tags use internal resources and must be freed.  **DO NOT** use _free()_.  Tags are more than a single block of memory internally (though we'd like that level of simplicity).  To free a tag, the _plt_tag_destroy_ function must be called:
+Tags use internal resources and must be freed.  **DO NOT** use _free()_.  Tags are more than a single block of memory internally (though we'd like that level of simplicity).  To free a tag, the _plc_tag_destroy_ function must be called:
 
 ```c
 int plc_tag_destroy(int32_t tag);
