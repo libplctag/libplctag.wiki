@@ -1,4 +1,4 @@
-C API Documentation (2.1.5 API)
+C API Documentation (2.1.9 API)
 =====================
 
 This page describes the C API.  Please see the examples directory in the source for code.
