@@ -65,7 +65,40 @@ Most functions return a status code.   It will be one of the following:
 * PLCTAG_ERR_PARTIAL (-38) - partial data was received or something was unexpectedly incomplete.
 * PLCTAG_ERR_BUSY (-39) - the operation cannot be performed as some other operation is taking place.
 
+### Printing Status Codes
+
+Use the `plc_tag_decode_error()` API function to print out status codes.   It just translates the status code above to the string equivalent.
+
+```c
+const char *plc_tag_decode_error(int err);
+```
+
 ***
+
+## Versions and Checking Library Compatibility
+
+The libplctag code guarantees compatibility across versions within some limits.  The version of the library breaks down into three parts:
+* A major version.   This indicates a high level API version.   Different major version are _not_ guaranteed to be compatible with each other.   There has been only one such change in the history of libplctag.
+* A minor version.   This indicates an API feature level.   Addition of new API features will come with a higher minor version.   API features are never removed on a minor version bump.  We hold the guarantee that if you code to minor version X, your code will work with minor version X+1, X+2... as long as the major version is the same.
+* A patch version.  This increments for either non-API feature additions or bug fixes.  Note that non-API feature additions can be significant, such as the addition of Modbus TCP support!
+
+An example of a version is *2.1.9*.   This is:
+* Major version 2 of the overall API.  This is a breaking change compared to version 1.
+* Minor version 1 of the overall API.  There are several feature additions compared to 2.0.x such as the callback, bit handling and log handling API functions.
+* Patch version 9.  This is the ninth incremental patch version and contains both bug fixes and non-API feature additions over previous releases.
+
+If you need at least a specific version of the library, the `plc_tag_check_lib_version()` function can help.   It takes three integer parameters: a major version number, a minor version number, and a patch version number.   These are used in SemVer-like fashion.  The function will return `PLCTAG_STATUS_OK` if the following are true and `PLCTAG_ERR_UNSUPPORTED`:
+* The version major value you request is exactly the same as the library's version major value.
+* The version minor value you request is less than or equal to the library's version minor value.
+* The patch version is:
+  * less than or equal to the library's version _if_ the minor version you request is the same as the library's version.
+  * is ignored if the minor version you request is less than the library's minor version.
+
+```c
+int plc_tag_check_lib_version(int req_major, int req_minor, int req_patch);
+```
+
+It is strongly recommended that you start off your programs or wrappers with a call to `plc_tag_check_lib_version()` if you use dynamic linking to get the C library!
 
 ## Tag Life Cycle
 
