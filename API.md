@@ -398,3 +398,21 @@ The following attributes are currently supported.
 | read_cache_ms | R/W | Tag | Get or set the amount of time to cache read results, in milliseconds. |
 | elem_size | R | AB Tag | AB/Rockwell PLCs only.   Returns the size in bytes of a single element of the tag (treating the tag as an array, perhaps of size 1). |
 | elem_count | R | AB Tag | AB/Rockwell PLCs only.  Returns the size of the tag in number of elements if the tag is an array, one (1) otherwise. | 
+
+## Debugging
+
+The library provides debugging output when enabled.   There are three ways to set the debug level (for historical reasons).
+1. Added a debug attribute to the attribute string when creating a tag: "protocol=XXX&...&debug=4".
+2. Using the `plc_tag_set_int_attribute()` function to set the `debug_level` attribute.
+3. Using the `plc_tag_set_debug_level()` function.
+
+The preferred method in code is the last one.
+
+There are several levels of debugging possible:
+
+* **PLCTAG_DEBUG_NONE** (0) - disables debugging output
+* **PLCTAG_DEBUG_ERROR** (1) - only output errors.  Generally these are fatal to the functioning of the library.
+* **PLCTAG_DEBUG_WARN** (2) - outputs warnings such as error found when checking a malformed tag attribute string or when unexpected problems are reported from the PLC.
+* **PLCTAG_DEBUG_INFO** (3) - outputs diagnostic information about the internal calls within the library.   Includes some packet dumps.
+* **PLCTAG_DEBUG_DETAIL** (4) - outputs detailed diagnostic information about the code executing within the library including packet dumps.
+* **PLCTAG_DEBUG_SPEW** (5) - outputs extremely detailed information.   Do not use this unless you are trying to debug detailed information about every mutex lock and release.   Will output many lines of output per millisecond.  You have been warned!
