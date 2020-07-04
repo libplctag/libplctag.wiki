@@ -28,8 +28,9 @@ Attributes in **bold** are required.
 | **cpu** | lgx | Tell the library that this tag is in a Control Logix-class PLC. |
 |  | logix | synonym for `lgx` |
 |  | controllogix | synonym for `lgx` |
+|  | contrologix | synonym for `lgx` |
 |  | compactlogix | synonym for `lgx` |
-|  | clogix | synonym for `lgx` |
+|  | clgx | synonym for `lgx` |
 |  | plc5 | Tell the library that this tag is in a PLC/5 PLC. |
 |  | plc | synonym for `plc5` |
 |  | slc500 | Tell the library that this tag is in a SLC 500 PLC. |
