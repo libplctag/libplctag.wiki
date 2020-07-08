@@ -1,5 +1,29 @@
-C API Documentation (2.1.9 API)
-=====================
+- [C API Documentation (2.1.9 API)](#c-api-documentation-219-api)
+	- [Tag Model](#tag-model)
+	- [Status Codes](#status-codes)
+		- [Printing Status Codes](#printing-status-codes)
+	- [Versions and Checking Library Compatibility](#versions-and-checking-library-compatibility)
+	- [Tag Life Cycle](#tag-life-cycle)
+		- [Creating a Tag](#creating-a-tag)
+			- [Example](#example)
+		- [Destroying a Tag](#destroying-a-tag)
+		- [Shutting Down the Library](#shutting-down-the-library)
+	- [Callbacks](#callbacks)
+		- [Event Callback](#event-callback)
+		- [Log Callback](#log-callback)
+	- [Controlling Multi-threaded Access to a Tag](#controlling-multi-threaded-access-to-a-tag)
+	- [Aborting an Operation](#aborting-an-operation)
+	- [Reading a Tag](#reading-a-tag)
+	- [Retrieving Tag Status](#retrieving-tag-status)
+	- [Writing a Tag](#writing-a-tag)
+	- [Retrieving Tag Size](#retrieving-tag-size)
+	- [Getting Tag Data Elements](#getting-tag-data-elements)
+		- [Tag Data Accessors](#tag-data-accessors)
+		- [Handling Single Bits](#handling-single-bits)
+		- [Tag Internal Attribute Functions](#tag-internal-attribute-functions)
+	- [Debugging](#debugging)
+
+# C API Documentation (2.1.9 API)
 
 This page describes the C API.  Please see the examples directory in the source for code.
 
@@ -78,16 +102,19 @@ const char *plc_tag_decode_error(int err);
 ## Versions and Checking Library Compatibility
 
 The libplctag code guarantees compatibility across versions within some limits.  The version of the library breaks down into three parts:
+
 * A major version.   This indicates a high level API version.   Different major version are _not_ guaranteed to be compatible with each other.   There has been only one such change in the history of libplctag.
 * A minor version.   This indicates an API feature level.   Addition of new API features will come with a higher minor version.   API features are never removed on a minor version bump.  We hold the guarantee that if you code to minor version X, your code will work with minor version X+1, X+2... as long as the major version is the same.
 * A patch version.  This increments for either non-API feature additions or bug fixes.  Note that non-API feature additions can be significant, such as the addition of Modbus TCP support!
 
 An example of a version is *2.1.9*.   This is:
+
 * Major version 2 of the overall API.  This is a breaking change compared to version 1.
 * Minor version 1 of the overall API.  There are several feature additions compared to 2.0.x such as the callback, bit handling and log handling API functions.
 * Patch version 9.  This is the ninth incremental patch version and contains both bug fixes and non-API feature additions over previous releases.
 
 If you need at least a specific version of the library, the `plc_tag_check_lib_version()` function can help.   It takes three integer parameters: a major version number, a minor version number, and a patch version number.   These are used in SemVer-like fashion.  The function will return `PLCTAG_STATUS_OK` if the following are true and `PLCTAG_ERR_UNSUPPORTED`:
+
 * The version major value you request is exactly the same as the library's version major value.
 * The version minor value you request is less than or equal to the library's version minor value.
 * The patch version is:
@@ -114,7 +141,7 @@ int32_t plc_tag_create(const char *attrib_str, int timeout);
 
 The _attrib_str_ argument depends on the protocol type.  The caller is responsible for managing the memory of the attribute string.  For tag string options see the [Tag String Attributes](https://github.com/kyle-github/libplctag/wiki/Tag-String-Attributes) wiki page.
 
-**Example**
+#### Example
 
 ```c
 int32_t tag = plc_tag_create("protocol=ab_eip&gateway=192.168.1.42&path=1,0&cpu=LGX&elem_size=4&elem_count=10&name=myDINTArray", 1000);
@@ -127,6 +154,7 @@ Tags use internal resources and must be freed.  **DO NOT** use _free()_.  Tags a
 ```c
 int plc_tag_destroy(int32_t tag);
 ```
+
 **Returns** an error code from above.  
 
 ### Shutting Down the Library
