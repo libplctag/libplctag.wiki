@@ -14,11 +14,19 @@
 	- [Controlling Multi-threaded Access to a Tag](#controlling-multi-threaded-access-to-a-tag)
 	- [Aborting an Operation](#aborting-an-operation)
 	- [Reading a Tag](#reading-a-tag)
+			- [Args](#args)
 	- [Retrieving Tag Status](#retrieving-tag-status)
 	- [Writing a Tag](#writing-a-tag)
 	- [Retrieving Tag Size](#retrieving-tag-size)
 	- [Getting Tag Data Elements](#getting-tag-data-elements)
 		- [Tag Data Accessors](#tag-data-accessors)
+			- [64-bit Integer Accessors.](#64-bit-integer-accessors)
+			- [32-bit Integer Accessors](#32-bit-integer-accessors)
+			- [16-bit Integer Accessors](#16-bit-integer-accessors)
+			- [8-bit Integer Accessors](#8-bit-integer-accessors)
+			- [Bit Accessors](#bit-accessors)
+			- [64-bit Floating Point Accessors](#64-bit-floating-point-accessors)
+			- [32-bit Floating Point Accessors](#32-bit-floating-point-accessors)
 		- [Handling Single Bits](#handling-single-bits)
 		- [Tag Internal Attribute Functions](#tag-internal-attribute-functions)
 	- [Debugging](#debugging)
@@ -47,47 +55,47 @@ Your program directly controls the lifetime of a handle.   It creates one throug
 
 Most functions return a status code.   It will be one of the following:
 
-* PLCTAG_STATUS_PENDING (1) - Operation in progress. Not an error.
-* PLCTAG_STATUS_OK (0) - No error.
-* PLCTAG_ERR_ABORT (-1) - The operation was aborted.
-* PLCTAG_ERR_BAD_CONFIG (-2) - the operation failed due to incorrect configuration.  Usually returned from a remote system.
-* PLCTAG_ERR_BAD_CONNECTION (-3) - the connection failed for some reason.  This can mean that the remote PLC was power cycled, for instance.
-* PLCTAG_ERR_BAD_DATA (-4) - the data received from the remote PLC was undecipherable or otherwise not able to be processed.  Can also be returned from a remote system that cannot process the data sent to it.
-* PLCTAG_ERR_BAD_DEVICE (-5) - usually returned from a remote system when something addressed does not exist.
-* PLCTAG_ERR_BAD_GATEWAY (-6) - usually returned when the library is unable to connect to a remote system.
-* PLCTAG_ERR_BAD_PARAM (-7) - a common error return when something is not correct with the tag creation attribute string.
-* PLCTAG_ERR_BAD_REPLY (-8) - usually returned when the remote system returned an unexpected response.
-* PLCTAG_ERR_BAD_STATUS (-9) - usually returned by a remote system when something is not in a good state.
-* PLCTAG_ERR_CLOSE (-10) - an error occurred trying to close some resource.
-* PLCTAG_ERR_CREATE (-11) - an error occurred trying to create some internal resource.
-* PLCTAG_ERR_DUPLICATE (-12) - an error returned by a remote system when something is incorrectly duplicated (i.e. a duplicate connection ID).
-* PLCTAG_ERR_ENCODE (-13) - an error was returned when trying to encode some data such as a tag name.
-* PLCTAG_ERR_MUTEX_DESTROY (-14) - an internal library error.  It would be very unusual to see this.
-* PLCTAG_ERR_MUTEX_INIT (-15) - as above.
-* PLCTAG_ERR_MUTEX_LOCK (-16) - as above.
-* PLCTAG_ERR_MUTEX_UNLOCK (-17) - as above.
-* PLCTAG_ERR_NOT_ALLOWED (-18) - often returned from the remote system when an operation is not permitted.
-* PLCTAG_ERR_NOT_FOUND (-19) - often returned from the remote system when something is not found.
-* PLCTAG_ERR_NOT_IMPLEMENTED (-20) - returned when a valid operation is not implemented.
-* PLCTAG_ERR_NO_DATA (-21) - returned when expected data is not present.
-* PLCTAG_ERR_NO_MATCH (-22) - similar to NOT_FOUND.
-* PLCTAG_ERR_NO_MEM (-23) - returned by the library when memory allocation fails.
-* PLCTAG_ERR_NO_RESOURCES (-24) - returned by the remote system when some resource allocation fails.
-* PLCTAG_ERR_NULL_PTR (-25) - usually an internal error, but can be returned when an invalid handle is used with an API call.
-* PLCTAG_ERR_OPEN (-26) - returned when an error occurs opening a resource such as a socket.
-* PLCTAG_ERR_OUT_OF_BOUNDS (-27) - usually returned when trying to write a value into a tag outside of the tag data bounds.
-* PLCTAG_ERR_READ (-28) - returned when an error occurs during a read operation.  Usually related to socket problems.
-* PLCTAG_ERR_REMOTE_ERR (-29) - an unspecified or untranslatable remote error causes this.
-* PLCTAG_ERR_THREAD_CREATE (-30) - an internal library error.  If you see this, it is likely that everything is about to crash.
-* PLCTAG_ERR_THREAD_JOIN (-31) - another internal library error.  It is very unlikely that you will see this.
-* PLCTAG_ERR_TIMEOUT (-32) - an operation took too long and timed out.
-* PLCTAG_ERR_TOO_LARGE (-33) - more data was returned than was expected.
-* PLCTAG_ERR_TOO_SMALL (-34) - insufficient data was returned from the remote system.
-* PLCTAG_ERR_UNSUPPORTED (-35) - the operation is not supported on the remote system.
-* PLCTAG_ERR_WINSOCK (-36) - a Winsock-specific error occurred (only on Windows).
-* PLCTAG_ERR_WRITE (-37) - an error occurred trying to write, usually to a socket.
-* PLCTAG_ERR_PARTIAL (-38) - partial data was received or something was unexpectedly incomplete.
-* PLCTAG_ERR_BUSY (-39) - the operation cannot be performed as some other operation is taking place.
+- PLCTAG_STATUS_PENDING (1) - Operation in progress. Not an error.
+- PLCTAG_STATUS_OK (0) - No error.
+- PLCTAG_ERR_ABORT (-1) - The operation was aborted.
+- PLCTAG_ERR_BAD_CONFIG (-2) - the operation failed due to incorrect configuration.  Usually returned from a remote system.
+- PLCTAG_ERR_BAD_CONNECTION (-3) - the connection failed for some reason.  This can mean that the remote PLC was power cycled, for instance.
+- PLCTAG_ERR_BAD_DATA (-4) - the data received from the remote PLC was undecipherable or otherwise not able to be processed.  Can also be returned from a remote system that cannot process the data sent to it.
+- PLCTAG_ERR_BAD_DEVICE (-5) - usually returned from a remote system when something addressed does not exist.
+- PLCTAG_ERR_BAD_GATEWAY (-6) - usually returned when the library is unable to connect to a remote system.
+- PLCTAG_ERR_BAD_PARAM (-7) - a common error return when something is not correct with the tag creation attribute string.
+- PLCTAG_ERR_BAD_REPLY (-8) - usually returned when the remote system returned an unexpected response.
+- PLCTAG_ERR_BAD_STATUS (-9) - usually returned by a remote system when something is not in a good state.
+- PLCTAG_ERR_CLOSE (-10) - an error occurred trying to close some resource.
+- PLCTAG_ERR_CREATE (-11) - an error occurred trying to create some internal resource.
+- PLCTAG_ERR_DUPLICATE (-12) - an error returned by a remote system when something is incorrectly duplicated (i.e. a duplicate connection ID).
+- PLCTAG_ERR_ENCODE (-13) - an error was returned when trying to encode some data such as a tag name.
+- PLCTAG_ERR_MUTEX_DESTROY (-14) - an internal library error.  It would be very unusual to see this.
+- PLCTAG_ERR_MUTEX_INIT (-15) - as above.
+- PLCTAG_ERR_MUTEX_LOCK (-16) - as above.
+- PLCTAG_ERR_MUTEX_UNLOCK (-17) - as above.
+- PLCTAG_ERR_NOT_ALLOWED (-18) - often returned from the remote system when an operation is not permitted.
+- PLCTAG_ERR_NOT_FOUND (-19) - often returned from the remote system when something is not found.
+- PLCTAG_ERR_NOT_IMPLEMENTED (-20) - returned when a valid operation is not implemented.
+- PLCTAG_ERR_NO_DATA (-21) - returned when expected data is not present.
+- PLCTAG_ERR_NO_MATCH (-22) - similar to NOT_FOUND.
+- PLCTAG_ERR_NO_MEM (-23) - returned by the library when memory allocation fails.
+- PLCTAG_ERR_NO_RESOURCES (-24) - returned by the remote system when some resource allocation fails.
+- PLCTAG_ERR_NULL_PTR (-25) - usually an internal error, but can be returned when an invalid handle is used with an API call.
+- PLCTAG_ERR_OPEN (-26) - returned when an error occurs opening a resource such as a socket.
+- PLCTAG_ERR_OUT_OF_BOUNDS (-27) - usually returned when trying to write a value into a tag outside of the tag data bounds.
+- PLCTAG_ERR_READ (-28) - returned when an error occurs during a read operation.  Usually related to socket problems.
+- PLCTAG_ERR_REMOTE_ERR (-29) - an unspecified or untranslatable remote error causes this.
+- PLCTAG_ERR_THREAD_CREATE (-30) - an internal library error.  If you see this, it is likely that everything is about to crash.
+- PLCTAG_ERR_THREAD_JOIN (-31) - another internal library error.  It is very unlikely that you will see this.
+- PLCTAG_ERR_TIMEOUT (-32) - an operation took too long and timed out.
+- PLCTAG_ERR_TOO_LARGE (-33) - more data was returned than was expected.
+- PLCTAG_ERR_TOO_SMALL (-34) - insufficient data was returned from the remote system.
+- PLCTAG_ERR_UNSUPPORTED (-35) - the operation is not supported on the remote system.
+- PLCTAG_ERR_WINSOCK (-36) - a Winsock-specific error occurred (only on Windows).
+- PLCTAG_ERR_WRITE (-37) - an error occurred trying to write, usually to a socket.
+- PLCTAG_ERR_PARTIAL (-38) - partial data was received or something was unexpectedly incomplete.
+- PLCTAG_ERR_BUSY (-39) - the operation cannot be performed as some other operation is taking place.
 
 ### Printing Status Codes
 
@@ -103,23 +111,23 @@ const char *plc_tag_decode_error(int err);
 
 The libplctag code guarantees compatibility across versions within some limits.  The version of the library breaks down into three parts:
 
-* A major version.   This indicates a high level API version.   Different major version are _not_ guaranteed to be compatible with each other.   There has been only one such change in the history of libplctag.
-* A minor version.   This indicates an API feature level.   Addition of new API features will come with a higher minor version.   API features are never removed on a minor version bump.  We hold the guarantee that if you code to minor version X, your code will work with minor version X+1, X+2... as long as the major version is the same.
-* A patch version.  This increments for either non-API feature additions or bug fixes.  Note that non-API feature additions can be significant, such as the addition of Modbus TCP support!
+- A major version.   This indicates a high level API version.   Different major version are _not_ guaranteed to be compatible with each other.   There has been only one such change in the history of libplctag.
+- A minor version.   This indicates an API feature level.   Addition of new API features will come with a higher minor version.   API features are never removed on a minor version bump.  We hold the guarantee that if you code to minor version X, your code will work with minor version X+1, X+2... as long as the major version is the same.
+- A patch version.  This increments for either non-API feature additions or bug fixes.  Note that non-API feature additions can be significant, such as the addition of Modbus TCP support!
 
-An example of a version is *2.1.9*.   This is:
+An example of a version is **2.1.9**.   This is:
 
-* Major version 2 of the overall API.  This is a breaking change compared to version 1.
-* Minor version 1 of the overall API.  There are several feature additions compared to 2.0.x such as the callback, bit handling and log handling API functions.
-* Patch version 9.  This is the ninth incremental patch version and contains both bug fixes and non-API feature additions over previous releases.
+- Major version 2 of the overall API.  This is a breaking change compared to version 1.
+- Minor version 1 of the overall API.  There are several feature additions compared to 2.0.x such as the callback, bit handling and log handling API functions.
+- Patch version 9.  This is the ninth incremental patch version and contains both bug fixes and non-API feature additions over previous releases.
 
 If you need at least a specific version of the library, the `plc_tag_check_lib_version()` function can help.   It takes three integer parameters: a major version number, a minor version number, and a patch version number.   These are used in SemVer-like fashion.  The function will return `PLCTAG_STATUS_OK` if the following are true and `PLCTAG_ERR_UNSUPPORTED`:
 
-* The version major value you request is exactly the same as the library's version major value.
-* The version minor value you request is less than or equal to the library's version minor value.
-* The patch version is:
-  * less than or equal to the library's version _if_ the minor version you request is the same as the library's version.
-  * is ignored if the minor version you request is less than the library's minor version.
+- The version major value you request is exactly the same as the library's version major value.
+- The version minor value you request is less than or equal to the library's version minor value.
+- The patch version is:
+  - less than or equal to the library's version _if_ the minor version you request is the same as the library's version.
+  - is ignored if the minor version you request is less than the library's minor version.
 
 ```c
 int plc_tag_check_lib_version(int req_major, int req_minor, int req_patch);
@@ -139,7 +147,7 @@ int32_t plc_tag_create(const char *attrib_str, int timeout);
 
 **Returns** an integer handle to a tag in most cases.  If there was an error that prevented any creation of the tag at all (i.e. no memory), a negative value will be returned.  The value will be one of the above errors.
 
-The _attrib_str_ argument depends on the protocol type.  The caller is responsible for managing the memory of the attribute string.  For tag string options see the [Tag String Attributes](https://github.com/kyle-github/libplctag/wiki/Tag-String-Attributes) wiki page.
+The _attrib_str_ argument depends on the protocol type.  The caller is responsible for managing the memory of the attribute string.  For tag string options see the [Tag String Attributes](https://github.com/libplctag/libplctag/wiki/Tag-String-Attributes) wiki page.
 
 #### Example
 
@@ -221,7 +229,7 @@ The registration function `plc_tag_register_logger()` will return `PLCTAG_STATUS
 
 The library is designed for multi-threaded use.  But only within single API calls.   So, you need to wrap access to API functions with a mutex or something similar if you want to guard access to sequences of API calls.  The C API provides `plc_tag_lock()` and `plc_tag_unlock()` for use with C/C++.  However, if you are using a wrapper like Java, you should use the native synchronization facilities of that language!
 
-In the example code, there is a small program, [multithread.c](https://github.com/kyle-github/libplctag/blob/master/src/examples/multithread.c), that illustrates the use of the built-in locking.
+In the example code, there is a small program, [multithread.c](https://github.com/libplctag/libplctag/blob/master/src/examples/multithread.c), that illustrates the use of the built-in locking.
 
 ```c
 int plc_tag_lock(int32_t tag);
@@ -260,9 +268,7 @@ Use it like this (example taken from multithread.c):
 	} while(0);
 ```
 
-
 ***
-
 
 ## Aborting an Operation
 
@@ -270,10 +276,10 @@ In some cases, the application using the library may decide to termination a pen
 
 Though this operation immediately returns, it may take some amount of time for the operation to clear any internal queues if it was in flight at the time of the call.  This is generally a very short period of time (milliseconds) and will not usually impact subsequent API calls.
 
-
 ```c
 int plc_tag_abort(int32_t tag);
 ```
+
 **Returns** an error code from above.  
 
 ***
@@ -285,9 +291,11 @@ Reading a tag brings the data at the time of read into the local memory of the P
 ```c
 int plc_tag_read(int32_t tag, int timeout);
 ```
-**Args**
-* **tag** - the handle to the tag created by calling `plc_tag_create()`.
-* **timeout** - A timeout value in milliseconds.  If the value is zero, the function will set up the read request and immediately return.  If the timeout value is greater than zero, then the function will wait up to that number of milliseconds for the read operation to complete.  If the read does not complete in the timeout period, the operation will be aborted and the function will return `PLCTAG_ERR_TIMEOUT`.
+
+#### Args
+
+- **tag** - the handle to the tag created by calling `plc_tag_create()`.
+- **timeout** - A timeout value in milliseconds.  If the value is zero, the function will set up the read request and immediately return.  If the timeout value is greater than zero, then the function will wait up to that number of milliseconds for the read operation to complete.  If the read does not complete in the timeout period, the operation will be aborted and the function will return `PLCTAG_ERR_TIMEOUT`.
 
 **Returns** the status code (one of the ones above).  `PLCTAG_STATUS_OK` will be returned if the read operation completed successfully.  If the timeout was zero, the function will usually return `PLCTAG_STATUS_PENDING`.  If there was a failure or error, the negative appropriate status code will be returned.
 
@@ -301,8 +309,8 @@ The status of a tag can be retrieved with the `plc_tag_status()` function.  If t
 ```c
 int plc_tag_status(int32_t tag);
 ```
-**Returns** the status code representing the current tag status.
 
+**Returns** the status code representing the current tag status.
 
 ***
 
@@ -319,8 +327,8 @@ As for `plc_tag_read()`, a timeout value is passed.  If it is zero, then the wri
 ```c
 int plc_tag_write(int32_t tag, int timeout);
 ```
-**Returns** the status of the operation.  Return values as for _plc_tag_read_.
 
+**Returns** the status of the operation.  Return values as for _plc_tag_read_.
 
 ***
 
@@ -331,8 +339,8 @@ The `plc_tag_size()` function retrieves the size of the tag in bytes.  If there 
 ```c
 int plc_tag_get_size(int32_t tag);
 ```
-**Returns** The size of the tag data in bytes or the error code (negative values).
 
+**Returns** The size of the tag data in bytes or the error code (negative values).
 
 ***
 
@@ -355,42 +363,64 @@ All getters and setters convert their data into the correct endian type.  A sett
 
 ### Tag Data Accessors
 
+
+#### 64-bit Integer Accessors.
+
 ```c
 uint64_t plc_tag_get_uint64(int32_t tag, int offset);
 int plc_tag_set_uint64(int32_t tag, int offset, uint64_t val);
 
 int64_t plc_tag_get_int64(int32_t tag, int offset);
 int plc_tag_set_int64(int32_t, int offset, int64_t val);
+```
 
+#### 32-bit Integer Accessors
 
+```c
 uint32_t plc_tag_get_uint32(int32_t tag, int offset);
 int plc_tag_set_uint32(int32_t tag, int offset, uint32_t val);
 
 int32_t plc_tag_get_int32(int32_t tag, int offset);
 int plc_tag_set_int32(int32_t, int offset, int32_t val);
+```
 
+#### 16-bit Integer Accessors
 
+```c
 uint16_t plc_tag_get_uint16(int32_t tag, int offset);
 int plc_tag_set_uint16(int32_t tag, int offset, uint16_t val);
 
 int16_t plc_tag_get_int16(int32_t tag, int offset);
 int plc_tag_set_int16(int32_t, int offset, int16_t val);
+```
 
+#### 8-bit Integer Accessors
 
+```c
 uint8_t plc_tag_get_uint8(int32_t tag, int offset);
 int plc_tag_set_uint8(int32_t tag, int offset, uint8_t val);
 
 int8_t plc_tag_get_int8(int32_t tag, int offset);
 int plc_tag_set_int8(int32_t, int offset, int8_t val);
+```
 
+#### Bit Accessors
 
+```c
 int plc_tag_get_bit(int32_t tag, int offset_bit);
 int plc_tag_set_bit(int32_t tag, int offset_bit, int val);
+```
 
+#### 64-bit Floating Point Accessors
 
+```c
 double plc_tag_get_float64(int32_t tag, int offset);
 int plc_tag_set_float64(int32_t tag, int offset, double val);
+```
 
+#### 32-bit Floating Point Accessors
+
+```c
 float plc_tag_get_float32(int32_t tag, int offset);
 int plc_tag_set_float32(int32_t tag, int offset, float val);
 ```
@@ -398,9 +428,10 @@ int plc_tag_set_float32(int32_t tag, int offset, float val);
 ### Handling Single Bits
 
 There are two main ways to handle individual bits in the library for tags that are not BOOL types.
+
 1. Do it yourself.   Pull down the word containing the bits you want to read and mask them off yourself.  This is fast and you can check multiple bits at the same time in one read operation.   However, writing is dangerous!  If there is anything other than your program writing to that word, you can overwrite other changes.  Note that the `plc_tag_get_bit()` and `plc_tag_set_bit()` functions work on any integer tag.
 2. (on ControlLogix, CompactLogix and Micro8xx) you can suffix your tag name with a period and a number indicating the bit.  E.g. `protocol=ab-eip&gateway=....&name=MyIntTag.23`.   This example will get the 24th bit (counting starts at zero!).   You will only be able to read an write that single bit with the tag.   
-You can use most of the accessor functions and will get either 1 or 0 depending on the bit's state.   Writes are safe (at least as far as the CIP protocol allows) by internally sending a double mask for OR-ing to set a bit and AND-ing to clear a bit.
+You can use most of the accessor functions and will get either 1 or 0 depending on the bit's state.   Writes are safe (at least as far as the CIP protocol allows) by internally sending a mask for OR-ing to set a bit and AND-ing to clear a bit.
 
 ### Tag Internal Attribute Functions
 
@@ -410,6 +441,7 @@ Some tag internal attributes are exposed via the following functions:
 int plc_tag_get_int_attribute(int32_t tag, const char *attrib_name, int default_value);
 int plc_tag_set_int_attribute(int32_t tag, const char *attrib_name, int new_value);
 ```
+
 When getting an attribute you must provide the tag ID (or zero for library-level attributes), the attribute name, and a default value to return in case the attribute was not found.
 
 When setting an attribute, the function `plc_tag_set_int_attribute()` will return `PLCTAG_STATUS_OK` if all went well.  It will return `PLCTAG_ERR_NOT_FOUND` if that attribute is not supported for the tag.   Generally `PLCTAG_ERR_OUT_OF_BOUNDS` will be returned if you attempt to set an attribute to an illegal value.
@@ -418,29 +450,31 @@ The following attributes are currently supported.
 
 |   Attribute   | R/W | Tag/Library | Meaning | 
 |   --:         | :-: |    :-:      |  :-     |
-| debug_level   |R/W| Library | Get or set the tag debug level.   This duplicates the existing `plc_tag_set_debug_level()` and `plc_tag_get_debug_level()` functions. |
+| debug   |R/W| Library | **Preferred** Get or set the tag debug level.   This duplicates the existing `plc_tag_set_debug_level()` function. |
+| debug_level   |R/W| Library | **Deprecated** Get or set the tag debug level.   This duplicates the existing `plc_tag_set_debug_level()` function. |
 | version_major | R | Library | Get the major version of the library version.  E.g. if the library is version 2.1.5, the attribute will return 2. |
 | version_minor | R | Library | Get the minor version of the library.   If the library is version 2.1.5, this will return 1. |
 | version_patch | R | Library | Get the patch version of the library.   If the library is version 2.1.5, this will return 5. |
-| size | R | Tag | Get the size in bytes used by the tag.  Duplicates the functionality of `plc_tag_get_size()` | 
+| size | R | Tag | Get the size in bytes used by the tag.  Duplicates the functionality of `plc_tag_get_size()` |
 | read_cache_ms | R/W | Tag | Get or set the amount of time to cache read results, in milliseconds. |
-| elem_size | R | AB Tag | AB/Rockwell PLCs only.   Returns the size in bytes of a single element of the tag (treating the tag as an array, perhaps of size 1). |
-| elem_count | R | AB Tag | AB/Rockwell PLCs only.  Returns the size of the tag in number of elements if the tag is an array, one (1) otherwise. | 
+| elem_size | R | Tag | Returns the size in bytes of a single element of the tag (treating the tag as an array, perhaps of size 1). |
+| elem_count | R | Tag | Returns the size of the tag in number of elements if the tag is an array, one (1) otherwise. |
 
 ## Debugging
 
-The library provides debugging output when enabled.   There are three ways to set the debug level (for historical reasons).
+The library provides debugging output when enabled.   There are three ways to set the debug level (for historical reasons):
+
 1. Added a debug attribute to the attribute string when creating a tag: "protocol=XXX&...&debug=4".
-2. Using the `plc_tag_set_int_attribute()` function to set the `debug_level` attribute.
+2. Using the `plc_tag_set_int_attribute()` function to set the `debug` attribute.
 3. Using the `plc_tag_set_debug_level()` function.
 
 The preferred method in code is the last one.
 
 There are several levels of debugging possible:
 
-* **PLCTAG_DEBUG_NONE** (0) - disables debugging output
-* **PLCTAG_DEBUG_ERROR** (1) - only output errors.  Generally these are fatal to the functioning of the library.
-* **PLCTAG_DEBUG_WARN** (2) - outputs warnings such as error found when checking a malformed tag attribute string or when unexpected problems are reported from the PLC.
-* **PLCTAG_DEBUG_INFO** (3) - outputs diagnostic information about the internal calls within the library.   Includes some packet dumps.
-* **PLCTAG_DEBUG_DETAIL** (4) - outputs detailed diagnostic information about the code executing within the library including packet dumps.
-* **PLCTAG_DEBUG_SPEW** (5) - outputs extremely detailed information.   Do not use this unless you are trying to debug detailed information about every mutex lock and release.   Will output many lines of output per millisecond.  You have been warned!
+- **PLCTAG_DEBUG_NONE** (0) - disables debugging output
+- **PLCTAG_DEBUG_ERROR** (1) - only output errors.  Generally these are fatal to the functioning of the library.
+- **PLCTAG_DEBUG_WARN** (2) - outputs warnings such as error found when checking a malformed tag attribute string or when unexpected problems are reported from the PLC.
+- **PLCTAG_DEBUG_INFO** (3) - outputs diagnostic information about the internal calls within the library.   Includes some packet dumps.
+- **PLCTAG_DEBUG_DETAIL** (4) - outputs detailed diagnostic information about the code executing within the library including packet dumps.
+- **PLCTAG_DEBUG_SPEW** (5) - outputs extremely detailed information.   Do not use this unless you are trying to debug detailed information about every mutex lock and release.   Will output many lines of output per millisecond.  You have been warned!
