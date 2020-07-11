@@ -1,4 +1,4 @@
-# Welcome to the libplctag wiki!
+# Welcome to the libplctag wiki
 
 This library support communications between various types of PLCs (currently all from Rockwell/Allen-Bradley) and PC or PC-like systems.  The library works under Linux on various platforms (x86, x86-64, ARM) and Windows (x86 and x86-64).   It has been known to run on macOS with a bit of effort and on OpenWRT.
 
