@@ -22,7 +22,8 @@ Attributes in **bold** are required.
 
 | Attribute | Value | Notes |
 | --------- | ----- | ----- |
-| **cpu** | lgx | **deprecated** Tell the library that this tag is in a Control Logix-class PLC. |
+| **plc** | **preferred** **required** Determines the type of the PLC | See the table below for options. |
+|  | lgx | **deprecated value** Tell the library that this tag is in a Control Logix-class PLC. |
 |  | logix | synonym for `lgx` |
 |  | controllogix | **preferred** synonym for `lgx` |
 |  | contrologix | **deprecated** synonym for `lgx` |
@@ -46,8 +47,8 @@ Attributes in **bold** are required.
 | **gateway** | IP address or host name | This tells the library what host name or IP address to use for the PLC or the gateway to the PLC (in the case that the PLC is remote). |
 | **name** | the full name of a tag, e.g. _TestBigTag[10,42]_ | This is the full name of the tag.   For program tags, prepend `Program:<program name>.` where `<program name>` is the name of the program in which the tag is created. |
 | **path** | CIP path to PLC CPU.   I.e. 1,0 | This attribute is required for Compact Logix tags and for tags using a DH+ protocol bridge (i.e. a DHRIO module) to get to a PLC/5, SLC 500, or MicroLogix PLC on a remote DH+ link.  The attribute is ignored if it is not a DH+ bridge route, but will generate a warning if debugging is active.  Note that Micro800 connections may not have a path attribute. |
-| plc | see `cpu` attribute | The attribute `plc` can be used in place of the attribute `cpu`. |
-| use_connected_msg | 1 = use CIP connection, 0 = use UCMM | Control whether to use connected or unconnected messaging.  Only valid on Logix-class PLCs.   Connected messaging is required on Micro800 and DH+ bridged links. |
+| cpu | **deprecated** see `plc` attribute | Determines the type of the PLC. |
+| use_connected_msg | **Optional** 1 = use CIP connection, 0 = use UCMM | Control whether to use connected or unconnected messaging.  Only valid on Logix-class PLCs.   Connected messaging is required on Micro800 and DH+ bridged links. |
 
 ## Modbus-Specific Attributes
 
