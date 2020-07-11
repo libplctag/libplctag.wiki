@@ -1,4 +1,4 @@
-(This information come from user Carlos, thanks!)
+(This information comes from user Carlos, thanks!)
 
 I had an issue where the RunTime libraries for the DLL are not up to date on a target machine. This information should be also provided on the wrappers.
 
