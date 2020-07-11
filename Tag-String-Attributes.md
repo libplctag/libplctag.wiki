@@ -49,10 +49,15 @@ Attributes in **bold** are required.
 | plc | see `cpu` attribute | The attribute `plc` can be used in place of the attribute `cpu`. |
 | use_connected_msg | 1 = use CIP connection, 0 = use UCMM | Control whether to use connected or unconnected messaging.  Only valid on Logix-class PLCs.   Connected messaging is required on Micro800 and DH+ bridged links. |
 
-## ModBus-Specific Attributes
+## Modbus-Specific Attributes
 
 | Attribute | Value | Notes |
 | --------- | ----- | ----- |
 | **gateway** | **Required** IP address or host name and optional port | This tells the library what host name or IP address to use for the PLC.  Can have an optional port at the end, e.g. `gateway=10.1.2.3:502` where the `:502` part specifies the port. |
 | **name** | **Required** the type and first register number of a tag, e.g. `co42` for coil 42 (counts from zero). | The supported register type prefixes are `co` for coil, `di` for discrete inputs, `hr` for holding registers and `ir` for input registers.  The type prefix must be present and the register number must be greater than or equal to zero and less than or equal to 65535. |
 | **path** | **Required**  The server/unit ID.  Must be an integer value between 0 and 255.     | Servers may support more than one unit or may bridge to other units. |
+| int16_byte_order | **Optional** A string indicating the byte order of 16-bit integers. | Allowable values include `01` (little-endian) and `10` (big-endian).  Defaults to `10`.|
+| int32_byte_order | **Optional** A string indicating the byte order of 32-bit integers. | Defaults to `3210`, strict big-endian. |
+| int64_byte_order | **Optional** A string indicating the byte order of 64-bit integers. | Defaults to `76543210`, strict big-endian. |
+| float32_byte_order | **Optional** A string indicating the byte order of 32-bit floating point values. | Defaults to `3210`, strict big-endian. |
+| float64_byte_order | **Optional** A string indicating the byte order of 64-bit floating point values. | Defaults to `76543210`, strict big-endian. |
