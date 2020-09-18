@@ -2,7 +2,7 @@
 
 The tag types support various attributes.
 
-Note that attributes (and values) are case-insensitive unless otherwise noted.  
+Note that attributes (and values) are case-insensitive unless otherwise noted.
 
 It is important to get these attributes as accurate as possible.   Certain features or specializations of the protocol are turned on or off depending on the specific attributes.
 
@@ -22,6 +22,8 @@ Attributes in **bold** are required.
 | float64_byte_order | **Optional** A string indicating the byte order of 64-bit floating point values. | Defaults to `76543210`, strict big-endian, for Modbus. Defaults to `01234567` for Allen-Bradley PLCs. |
 | **protocol** | **Required** `ab_eip` or `ab-eip` for Allen-Bradley PLCs and `modbus-tcp` or `modbus_tcp` for Modbus TCP PLCs. | Determines the type of the PLC protocol.|
 | read_cache_ms | **Optional** An integer number of milliseconds to cache read data. | Use this attribute to cause the tag read operations to cache data the requested number of milliseconds.   This can be used to lower the actual number of requests against the PLC.  Example read_cache_ms=100 will result in read operations no more often than once every 100 milliseconds. |
+| auto_sync_read_ms | **Optional** An integer number of milliseconds to periodically read data from the PLC. | Use this attribute to automatically read data from the PLC on a set interval. This can be used in conjunction with the `PLCTAG_EVENT_READ_STARTED` and `PLCTAG_EVENT_READ_COMPLETED` events to respond to the data updates. |
+| auto_sync_write_ms | **Optional** An integer number of milliseconds to buffer tag data changes before writing to the PLC. | Use this attribute to automatically write data to the PLC a set duration after setting its value. This can be used to lower the actual number of write operations by locally buffering local writes, and only writing to the PLC the most recent one when the wait completes.  You can determine when a write starts and completes by catching the `PLCTAG_EVEN_WRITE_STARTED` and `PLCTAG_EVENT_WRITE_COMPLETED` events with a callback. |
 
 ## AB-Specific Attributes
 
