@@ -55,7 +55,7 @@ Each of these attributes may be used independently.   You can set up a tag that 
 ### Required AB-Specific Attributes
 
 | Attribute | Value | Notes |
-| <-------> | <---> | <---- |
+| --------- | ----- | ----- |
 | cpu | **deprecated** see `plc` attribute | Determines the type of the PLC. |
 | gateway | **Required** IP address or host name | This tells the library what host name or IP address to use for the PLC or the gateway to the PLC (in the case that the PLC is remote). |
 | elem_size | **Required/Optional** An integer number of bytes per tag element | Only **required** for some PLC types such as PCCC-based PLCs. |
