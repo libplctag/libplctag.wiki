@@ -12,6 +12,8 @@
 
 The tag types support various attributes. **Note** that attributes (and values) are case-insensitive unless otherwise noted.It is important to get these attributes as accurate as possible.   Certain features or specializations of the protocol are turned on or off depending on the specific attributes.
 
+**Unless specifically stated otherwise, tag attribute names and values are case-insensitive.**
+
 ## Generic Attributes
 
 ### Required Generic Attributes
