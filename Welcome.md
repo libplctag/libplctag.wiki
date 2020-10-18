@@ -25,6 +25,6 @@ Be careful!
 
 Have fun and let us know if this library is useful to you.  Please send test cases if you run into bugs.  As PLC hardware is fairly expensive, we may not be able to test out your test scenarios.  If possible, please send patches.  We do not ask that you transfer copyright over to us, but we do ask that you make any submitted patches under the same MPL 2.0/LGPL dual license we use.  We will not take any patches under the GPL license or licenses that are incompatible with the our dual licenses.
 
-We have a forum set up on Google here: [libplctag forum](https://groups.google.com/forum/#!forum/libplctag)
+We have a forum set up on Google Groups: [libplctag forum](https://groups.google.com/forum/#!forum/libplctag)
 
 Thanks for looking at the library!
