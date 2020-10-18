@@ -1,4 +1,4 @@
-- [C API Documentation (2.1.9 API)](#c-api-documentation-219-api)
+- [C API Documentation (2.1.19 API)](#c-api-documentation-2119-api)
 	- [Tag Model](#tag-model)
 	- [Status Codes](#status-codes)
 		- [Printing Status Codes](#printing-status-codes)
@@ -31,25 +31,25 @@
 		- [Tag Internal Attribute Functions](#tag-internal-attribute-functions)
 	- [Debugging](#debugging)
 
-# C API Documentation (2.1.9 API)
+# C API Documentation (2.1.19 API)
 
 This page describes the C API.  Please see the examples directory in the source for code.
 
 A tag is a named data element in a PLC.  Use of the term _named_ might be a little strong.  Some protocols use numbered data files or just numbered register addresses.  Older PLCs such as AB PLC/5, SLC and MicroLogix use a form of logical addressing.
 
-The library provides access to individual tags (or fields within them) with PLCs.  The tag is the fundamental unit that the library uses.   The PLCs themselves are not represented directly in the library API.   This is to easier support applications that need to monitor and manipulate data across a network of PLCs.
-
-Tags are not transparent to the network.  You must read a tag explicitly in order to get the data from the PLC.  Similarly any changes to a tag's data must be explicitly written.  
+The library provides access to individual tags _or fields within them_ with PLCs.  The tag is the fundamental unit that the library uses.   The PLCs themselves are not represented directly in the library API.   This is to easier support applications that need to monitor and manipulate data across a network of PLCs.
 
 Tags are treated like arrays.  A tag that contains a single data element is treated like an array of size one.
 
 ## Tag Model
 
-Before describing the concrete parts of the API a brief explanation of the model is needed.   The library models each tag as an individual handle that your program can use.   There is no exposed concept of a PLC.  Just tags.   Tags are the only core concept the library exposes to your program.  
+Before describing the concrete parts of the API a brief explanation of the model is needed.   The library models each tag, or field within a tag, as an individual handle that your program can use.   There is no exposed concept of a PLC.  Just tags.
 
-Tag handles are designed to be very long lived.   They can live weeks or months.   In order to use the library to its full potential, it is important to note this.   Setting up and tearing down connections to a PLC are the heaviest operations possible.   They take significant time and multiple packets to handshake the connection set up.
+Tag handles are designed to be very long lived.   They can live weeks or months.   In order to use the library to its full potential, it is important to note this.   Setting up and tearing down connections to a PLC are the heaviest operations possible.   They take significant time and multiple packets to handshake the connection set up.  The library automatically closes PLC connections after periods of no use (typically five seconds) and automatically reopens them when you try to do something with a tag handle.
 
-Your program directly controls the lifetime of a handle.   It creates one through the `plc_tag_create()` function and frees the resources used with the `plc_tag_destroy()` function.   All other resources are handled internally within the library.  The limit on tag handle IDs is on the order of several hundred million.  You will likely run into system constraints such as available memory, network bandwidth and CPU long before exhausting the internal limits of the library.
+Your program directly controls the lifetime of a handle.   It opens a handle to a PLC tag through the `plc_tag_create()` function and frees the resources used with the `plc_tag_destroy()` function.   All other resources are handled internally within the library.  The limit on tag handle IDs is on the order of several hundred million.  You will likely run into system constraints such as available memory, network bandwidth and CPU long before exhausting the internal limits of the library.
+
+The lowest level of access to a tag is via the `plc_tag_read()` and `plc_tag_write()` operations.   In most cases you must explicitly call these functions to write to the PLC or read from the PLC.   There are also attributes that can be passed when creating a tag handle to make it either automatically write to the PLC when the local copy of the tag is updated or read from the PLC periodically, or both.  See the wiki page on [auto sync tag string attributes](https://github.com/libplctag/libplctag/wiki/Tag-String-Attributes#auto-sync) for more information.
 
 ## Status Codes
 
@@ -139,7 +139,7 @@ It is strongly recommended that you start off your programs or wrappers with a c
 
 ### Creating a Tag
 
-In order to create a tag, you must know what protocol you are going to use and any arguments that that protocol requires.  The entire set of information for accessing a tag is contained in a string that is passed to the `plc_tag_create()` function.  This string is formatted in a manner similar to a URL.  It is composed of key-value pairs delimited by ampersands.
+In order to create a tag handle, you must know what protocol you are going to use and any arguments that that protocol requires.  The entire set of information for accessing a tag is contained in a string that is passed to the `plc_tag_create()` function.  This string is formatted in a manner similar to a URL.  It is composed of key-value pairs delimited by ampersands.   Note that this function does not create a tag in the PLC.  It creates or opens a handle to a tag or field within a tag that already exists in the PLC.
 
 ```c
 int32_t plc_tag_create(const char *attrib_str, int timeout);
@@ -152,28 +152,30 @@ The _attrib_str_ argument depends on the protocol type.  The caller is responsib
 #### Example
 
 ```c
-int32_t tag = plc_tag_create("protocol=ab_eip&gateway=192.168.1.42&path=1,0&cpu=LGX&elem_size=4&elem_count=10&name=myDINTArray", 1000);
+int32_t tag = plc_tag_create("protocol=ab_eip&gateway=192.168.1.42&path=1,0&cpu=LGX&elem_count=10&name=myDINTArray", 1000);
 ```
 
 ### Destroying a Tag
 
-Tags use internal resources and must be freed.  **DO NOT** use _free()_.  Tags are more than a single block of memory internally (though we'd like that level of simplicity).  To free a tag, the _plc_tag_destroy_ function must be called:
+Tags handles use internal resources and must be freed.  **DO NOT** use _free()_.  Tags are more than a single block of memory internally (though we'd like that level of simplicity).  To free a tag, the `plc_tag_destroy()` function must be called:
 
 ```c
 int plc_tag_destroy(int32_t tag);
 ```
 
-**Returns** an error code from above.  
+**Returns** an error code from above.
 
 ### Shutting Down the Library
 
-Some wrappers and systems are not able to trigger the standard POSIX or Windows functions when the library is being unloaded or the program is shutting down.   In those cases, you can call
+Some wrappers and systems are not able to trigger the standard POSIX or Windows functions when the library is being unloaded or the program is shutting down.   In those cases, you can call:
 
 ```c
 void plc_tag_shutdown(void);
 ```
 
 After this function returns, the library will have cleaned up all internal threads and resources.   You can immediately turn around and call `plc_tag_create()` again and the library will start up again.
+
+**Note:** you must call `plc_tag_destroy()` on all open tag handles before calling `plc_tag_shutdown()`.
 
 ***
 
@@ -188,18 +190,20 @@ int plc_tag_register_callback(int32_t tag_id, void (*tag_callback_func)(int32_t 
 int plc_tag_unregister_callback(int32_t tag_id);
 ```
 
-Each tag may have zero or one callback functions registered.   Attempting to register a callback on a tag with a callback will return the error `PLCTAG_ERR_DUPLICATE`.  A successful registration will return `PLCTAG_STATUS_OK`.  
+Each tag may have zero or one callback functions registered.   Attempting to register a callback on a tag with a callback will return the error `PLCTAG_ERR_DUPLICATE`.  A successful registration will return `PLCTAG_STATUS_OK`.
 Attempting to unregister a callback from a tag without one will return `PLCTAG_ERR_NOT_FOUND`.  If there is a callback registered on the tag, it will be removed and `PLCTAG_STATUS_OK` returned.
 
 The library provides a function to register a callback on a tag.   The following events generate a call to the callback function:
-* PLCTAG_EVENT_READ_STARTED (1) - a read of the tag has been requested.  The callback is called immediately before the underlying protocol implementation is called.
-* PLCTAG_EVENT_READ_COMPLETED (2) - The callback is called after a read completes.  The final status of the read is passed to the callback as well.
-* PLCTAG_EVENT_WRITE_STARTED (3) - As with reads, the callback is called when a write is requested.   The callback can change the data in the tag and the changes will be sent to the PLC.
-* PLCTAG_EVENT_WRITE_COMPLETED (4) - The callback is called when the PLC indicates that the write has completed.  The status of the write is passed to the callback.
-* PLCTAG_EVENT_ABORTED (5) - The callback function is called when something calls plc_tag_abort() on the tag.
-* PLCTAG_EVENT_DESTROYED (6) - The callback function is called when the tag is being destroyed.   It is not safe to call any API functions on the tag at this time.  This is purely for the callback to manage any application state.
+
+- PLCTAG_EVENT_READ_STARTED (1) - a read of the tag has been requested.  The callback is called immediately before the underlying protocol implementation is called.
+- PLCTAG_EVENT_READ_COMPLETED (2) - The callback is called after a read completes.  The final status of the read is passed to the callback as well.
+- PLCTAG_EVENT_WRITE_STARTED (3) - As with reads, the callback is called when a write is requested.   The callback can change the data in the tag and the changes will be sent to the PLC.
+- PLCTAG_EVENT_WRITE_COMPLETED (4) - The callback is called when the PLC indicates that the write has completed.  The status of the write is passed to the callback.
+- PLCTAG_EVENT_ABORTED (5) - The callback function is called when something calls plc_tag_abort() on the tag.
+- PLCTAG_EVENT_DESTROYED (6) - The callback function is called when the tag is being destroyed.   It is not safe to call any API functions on the tag at this time.  This is purely for the callback to manage any application state.
 
 Event callbacks have some restrictions:
+
 1. Do not do anything that could block!
 2. The callback function _may_ be called by an internal thread in the library.  Your code is responsible for ensuring safe access to the internals of your application.   Some events will result in the callback being called in the same thread that called the underlying API function.  For instance, when your code calls plc_tag_abort(), the callback will be called in the same thread context.   If you are using asychronous calls to read and write tags, the callback will be called by one of the library's internal threads.   Do not assume either case!
 3. Callbacks are called for all six of the entry points listed above.   The event parameter passed to the callback function tells your application which event is happening.
@@ -218,10 +222,11 @@ You can only register one logger callback.   The entire library will use that ca
 The registration function `plc_tag_register_logger()` will return `PLCTAG_STATUS_OK` on successful registration of the callback.   If there is already a callback registered, it will return `PLCTAG_ERR_DUPLICATE`.   The function to remove the logging callback, `plc_tag_unregister_logger()` will return `PLCTAG_STATUS_OK` on success and `PLCTAG_ERR_NOT_FOUND` if there was no logging function registered.
 
 **WARNING** There are some important restrictions on logging callback functions:
-* The logging callback will be called from multiple threads, sometimes simultaneously!  Your code must be thread aware and thread-safe.
-* The logging callback will be called with one or more mutexes held in almost all cases.   **You must not call any tag API functions other than** `plc_tag_decode_error()`.   If you do there is a large chance that the library will hang.
-* Logging is output from deep within the library's core routines.  Many of these are very delay sensitive.   Do not do anything that would block or delay the return of the logging callback to the library!
-* The message string passed to your callback function will be managed by the library.  Do not attempt to free its memory or modify the string.   If you need to do modifications, make your own copy and return.
+
+- The logging callback will be called from multiple threads, sometimes simultaneously!  Your code must be thread aware and thread-safe.
+- The logging callback will be called with one or more mutexes held in almost all cases.   **You must not call any tag API functions other than** `plc_tag_decode_error()`.   If you do there is a large chance that the library will hang.
+- Logging messages come from deep within the library's core routines.  Many of these are very delay sensitive.   Do not do anything that would block or delay the return of the logging callback to the library!
+- The message string passed to your callback function will be managed by the library.  Do not attempt to free its memory or modify the string.   If you need to do modifications, make your own copy and return.
 
 ***
 
@@ -235,44 +240,45 @@ In the example code, there is a small program, [multithread.c](https://github.co
 int plc_tag_lock(int32_t tag);
 int plc_tag_unlock(int32_t tag);
 ```
-**Returns** an error code.  
+
+**Returns** an error code.
 
 Use it like this (example taken from multithread.c):
 
 ```c
-	do {
-		rc = plc_tag_lock(tag);
-		if(rc != PLCTAG_STATUS_OK) {
-			value = 1000;
-			break; /* punt, no lock */
-		} 
+    do {
+        rc = plc_tag_lock(tag);
+        if(rc != PLCTAG_STATUS_OK) {
+            value = 1000;
+            break; /* punt, no lock */
+        }
 
-		rc = plc_tag_read(tag, DATA_TIMEOUT);
-		if(rc != PLCTAG_STATUS_OK) {
-			value = 1001;
-		} else {
-			value =  plc_tag_get_float32(tag,0);
-		
-			/* increment the value */
-			value = (value > 500.0 ? 0.0 : value + 1.5);
-			
-			/* yes, we should be checking this return value too... */
-			plc_tag_set_float32(tag, 0, value);
-			
-			/* write the value */
-			rc = plc_tag_write(tag, DATA_TIMEOUT);
-		}
-		
-		/* yes, we should look at the return value */
-		plc_tag_unlock(tag);
-	} while(0);
+        rc = plc_tag_read(tag, DATA_TIMEOUT);
+        if(rc != PLCTAG_STATUS_OK) {
+            value = 1001;
+        } else {
+            value =  plc_tag_get_float32(tag,0);
+
+            /* increment the value */
+            value = (value > 500.0 ? 0.0 : value + 1.5);
+
+            /* yes, we should be checking this return value too... */
+            plc_tag_set_float32(tag, 0, value);
+
+            /* write the value */
+            rc = plc_tag_write(tag, DATA_TIMEOUT);
+        }
+
+        /* yes, we should look at the return value */
+        plc_tag_unlock(tag);
+    } while(0);
 ```
 
 ***
 
 ## Aborting an Operation
 
-In some cases, the application using the library may decide to termination a pending operation on the tag.  For instance, if the tag operation was done without a timeout value, the application will do the timeout itself and will call the `plc_tag_abort()` function to stop any operation in progress.  This may free up resources internally.  
+In some cases, the application using the library may decide to termination a pending operation on the tag.  For instance, if the tag operation was done without a timeout value, the application will do the timeout itself and will call the `plc_tag_abort()` function to stop any operation in progress.  This may free up resources internally.
 
 Though this operation immediately returns, it may take some amount of time for the operation to clear any internal queues if it was in flight at the time of the call.  This is generally a very short period of time (milliseconds) and will not usually impact subsequent API calls.
 
@@ -280,7 +286,7 @@ Though this operation immediately returns, it may take some amount of time for t
 int plc_tag_abort(int32_t tag);
 ```
 
-**Returns** an error code from above.  
+**Returns** an error code from above.
 
 ***
 
@@ -304,7 +310,7 @@ int plc_tag_read(int32_t tag, int timeout);
 
 ## Retrieving Tag Status
 
-The status of a tag can be retrieved with the `plc_tag_status()` function.  If there is an operation pending, this will return `PLCTAG_STATUS_PENDING`.  All API operations set the tag status.  
+The status of a tag can be retrieved with the `plc_tag_status()` function.  If there is an operation pending, this will return `PLCTAG_STATUS_PENDING`.  All API operations set the tag status.
 
 ```c
 int plc_tag_status(int32_t tag);
@@ -316,7 +322,7 @@ int plc_tag_status(int32_t tag);
 
 ## Writing a Tag
 
-A tag can be written to the target PLC with the `plc_tag_write()` function.  The `plc_tag_set_X()` functions should be called first in order to set the data. 
+A tag can be written to the target PLC with the `plc_tag_write()` function.  The `plc_tag_set_X()` functions should be called first in order to set the data.
 
 **Note:** If you are accessing a tag in a Logix-class PLC, the type encoding rules for AB are quite
 arcane.  In order to work around this, if you write before reading, a read will be transparently done
@@ -352,7 +358,7 @@ The getter functions return the value of the size in the function name from the 
 
 The setter functions do the opposite and put the passed value (using the appropriate number of bytes) at the passed byte offset in the tag's data.
 
-Unsigned getters return the appropriate `UINT_MAX` value for the type size on error.  I.e. `plc_tag_get_uint16()` 
+Unsigned getters return the appropriate `UINT_MAX` value for the type size on error.  I.e. `plc_tag_get_uint16()`
 returns 65535 (`UINT16_MAX`) if there is an error.  You can check for this value and then call _plc_tag_status_ to determine what went wrong.  Signed getters return the appropriate `INT_MIN` value on error.
 
 Setters return one of the status codes above.  If there is no error then `PLCTAG_STATUS_OK` will be returned.
@@ -430,7 +436,7 @@ int plc_tag_set_float32(int32_t tag, int offset, float val);
 There are two main ways to handle individual bits in the library for tags that are not BOOL types.
 
 1. Do it yourself.   Pull down the word containing the bits you want to read and mask them off yourself.  This is fast and you can check multiple bits at the same time in one read operation.   However, writing is dangerous!  If there is anything other than your program writing to that word, you can overwrite other changes.  Note that the `plc_tag_get_bit()` and `plc_tag_set_bit()` functions work on any integer tag.
-2. (on ControlLogix, CompactLogix and Micro8xx) you can suffix your tag name with a period and a number indicating the bit.  E.g. `protocol=ab-eip&gateway=....&name=MyIntTag.23`.   This example will get the 24th bit (counting starts at zero!).   You will only be able to read an write that single bit with the tag.   
+2. (on ControlLogix, CompactLogix and Micro8xx) you can suffix your tag name with a period and a number indicating the bit.  E.g. `protocol=ab-eip&gateway=....&name=MyIntTag.23`.   This example will get the 24th bit (counting starts at zero!).   You will only be able to read an write that single bit with the tag.
 You can use most of the accessor functions and will get either 1 or 0 depending on the bit's state.   Writes are safe (at least as far as the CIP protocol allows) by internally sending a mask for OR-ing to set a bit and AND-ing to clear a bit.
 
 ### Tag Internal Attribute Functions
@@ -448,7 +454,7 @@ When setting an attribute, the function `plc_tag_set_int_attribute()` will retur
 
 The following attributes are currently supported.
 
-|   Attribute   | R/W | Tag/Library | Meaning | 
+|   Attribute   | R/W | Tag/Library | Meaning |
 |   --:         | :-: |    :-:      |  :-     |
 | debug   |R/W| Library | **Preferred** Get or set the tag debug level.   This duplicates the existing `plc_tag_set_debug_level()` function. |
 | debug_level   |R/W| Library | **Deprecated** Get or set the tag debug level.   This duplicates the existing `plc_tag_set_debug_level()` function. |
