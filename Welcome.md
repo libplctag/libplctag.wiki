@@ -2,12 +2,15 @@
 
 This library support communications between various types of PLCs (currently all from Rockwell/Allen-Bradley) and PC or PC-like systems.  The library works under Linux on various platforms (x86, x86-64, ARM) and Windows (x86 and x86-64).   It has been known to run on macOS with a bit of effort and on OpenWRT.
 
-Please look over the examples in the _src/examples_ directory in the repository for C code demonstrating many of the library's features.   For other languages there are user-contributed wrappers for C++ and Python as well as an officially supported Java wrapper.   Outside the GitHub repo, there are user-contributed wrappers for [C#](https://www.mesta-automation.com/how-to-communicate-to-an-allen-bradley-plc-with-c-and-libplctag-ethernet-ip-library/), [C# on Nuget](https://github.com/Corsinvest/cv4ab-api-dotnet) and Object Pascal.
+Please look over the examples in the _src/examples_ directory in the repository for C code demonstrating many of the library's features.   Other languages have their own projects within the libplctag GitHub organization.
 
 Useful pages:
 
 - [API](https://github.com/libplctag/libplctag/wiki/API)
 - [History](https://github.com/libplctag/libplctag/wiki/History)
+- [C#/.Net wrapper](https://github.com/libplctag/libplctag.NET)
+- [Java wrapper](https://github.com/libplctag/libplctag4j)
+- [Julia wrapper](https://github.com/libplctag/PLCTag.jl)
 
 ## WARNING - DISCLAIMER
 
