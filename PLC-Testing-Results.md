@@ -30,3 +30,4 @@ Please add your testing results here.
 | 1/5/2019 | MicroLogix 1400 (1766-L32BXB) | MLGX | Debian GNU/Linux 9 (via WSL on Windows 10 x64) | Clang 3.8.1 | **Working** | thatcadguy |
 | 1/5/2019 | MicroLogix 1400 (1766-L32BXB) | MLGX | Debian GNU/Linux 9 (ARMv7) | GCC 6.3.0 | **Working** | thatcadguy |
 | 1/5/2019 | MicroLogix 1400 (1766-L32BXB) | MLGX | Debian GNU/Linux 9 (ARMv7) | Clang 3.8.1 | **Working** | thatcadguy |
+| 10/19/2020 | ControlLogix 5561 (1756-L61 B) | LGX | Yocto Zeus/Linux 4.14 (ARMv8) | GCC 9.2.0 | **Working** | jadamroth |
