@@ -18,6 +18,8 @@ The tag types support various attributes. **Note** that attributes (and values) 
 
 ### Required Generic Attributes
 
+Valid as of version **2.2.0**.
+
 | Attribute | Value | Notes |
 | --------- | ----- | ----- |
 | elem_size | **Required** _for_ _some_ _protocols_ _or_ _PLC_  _types_. An integer number of bytes per element | This attribute determines the size of a single element of the tag.  All tags are considered to be arrays, even those with only one entry. Ignored for Modbus and for ControlLogix-class Allen-Bradley PLCs. This parameter will become optional for as many PLC types as possible|
@@ -34,9 +36,18 @@ The tag types support various attributes. **Note** that attributes (and values) 
 | int16_byte_order | **Optional** A string indicating the byte order of 16-bit integers. | Allowable values include `01` (little-endian) and `10` (big-endian).  Defaults to `10` for Modbus and `01` for Allen-Bradley.|
 | int32_byte_order | **Optional** A string indicating the byte order of 32-bit integers. | Defaults to `3210`, strict big-endian, for Modbus and `0123` for Allen-Bradley PLCs. |
 | int64_byte_order | **Optional** A string indicating the byte order of 64-bit integers. | Defaults to `76543210`, strict big-endian, for Modbus and `01234567` for Allen-Bradley PLCs. |
+| elem_size | **Optional** An integer number of bytes per element | This attribute determines the size of a single element of the tag.  Ignored for Modbus and for Allen-Bradley PLCs. |
 | float32_byte_order | **Optional** A string indicating the byte order of 32-bit floating point values. | Defaults to `3210`, strict big-endian, for Modbus. Allen-Bradley PLCs default to the PLC-native order. |
 | float64_byte_order | **Optional** A string indicating the byte order of 64-bit floating point values. | Defaults to `76543210`, strict big-endian, for Modbus. Defaults to `01234567` for Allen-Bradley PLCs. |
 | read_cache_ms | **Optional** An integer number of milliseconds to cache read data. | Use this attribute to cause the tag read operations to cache data the requested number of milliseconds.   This can be used to lower the actual number of requests against the PLC.  Example read_cache_ms=100 will result in read operations no more often than once every 100 milliseconds. |
+| str_count_word_bytes | **Optional** A positive integer value of 1, 2, 4, or 8 determining how big the leading count word is in a string. | Defaults are set per PLC type.  AB Logix PLCs default to 4.  AB PCCC PLCs default to 2.   Must be used with **_str_is_counted_**. |
+| str_is_byte_swapped | **Optional** A boolean (1 for true, 0 for false) determining whether character bytes are swapped within 16-bit words. | Defaults are set per PLC type.  AB Logix PLCs default to 0 (false) and PCCC PLCs default to 1 (true). |
+| str_is_counted | **Optional** A boolean (1 for true, 0 for false) determining whether strings have a count word or not. | Defaults are set per PLC type.   AB PLCs default to 1 (true).  If set true, must be used with **_str_count_word_bytes_**. |
+| str_is_fixed_length | **Optional** A boolean (1 for true, 0 for false) determining whether strings have a fixed length that they occupy. | Defaults are set per PLC and tag type.   AB defaults to 1 (true) for ControlLogix and CompactLogix and 84 for PCCC-based PLCs.  Listing tags is an exception as the tag names are counted, but not fixed length. |
+| str_is_zero_terminated | **Optional** A boolean (1 for true, 0 for false) determining whether strings are zero-terminated as is done in C. | Defaults are set per PLC type.  AB defaults to 0 (false). |
+| str_max_capacity | **Optional** A positive integer value determining the maximum number of character bytes in a string.  | Defaults are set per PLC type.  AB Logix and PCCC PLCs default to 82. |
+| str_pad_bytes | **Optional** A positive integer value determining the total number of padding bytes at the end of a string. | Defaults are set per PLC type.   AB Logix PLCs default to 2.   AB PCCC PLCs default to 0. |
+| str_total_length | **Optional** A positive integer value determining the total number of bytes used in the tag buffer by a string.   Must be used with **_str_is_fixed_length_**. | Defaults are set per PLC type.   AB Logix PLCs default to 88.  AB PCCC PLCs default to 84. |
 
 ### Auto-Sync
 
