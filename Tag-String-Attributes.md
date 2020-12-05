@@ -22,7 +22,6 @@ Valid as of version **2.2.0**.
 
 | Attribute | Value | Notes |
 | --------- | ----- | ----- |
-| elem_size | **Required** _for_ _some_ _protocols_ _or_ _PLC_  _types_. An integer number of bytes per element | This attribute determines the size of a single element of the tag.  All tags are considered to be arrays, even those with only one entry. Ignored for Modbus and for ControlLogix-class Allen-Bradley PLCs. This parameter will become optional for as many PLC types as possible|
 | protocol | **Required** `ab_eip` or `ab-eip` for Allen-Bradley PLCs and `modbus-tcp` or `modbus_tcp` for Modbus TCP PLCs. | Determines the type of the PLC protocol.|
 
 ### Optional Generic Attributes.
