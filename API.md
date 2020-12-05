@@ -1,4 +1,4 @@
-- [C API Documentation (2.1.19 API)](#c-api-documentation-2119-api)
+- [C API Documentation (2.2.0 API)](#c-api-documentation-220-api)
 	- [Tag Model](#tag-model)
 	- [Status Codes](#status-codes)
 		- [Printing Status Codes](#printing-status-codes)
@@ -28,10 +28,16 @@
 			- [64-bit Floating Point Accessors](#64-bit-floating-point-accessors)
 			- [32-bit Floating Point Accessors](#32-bit-floating-point-accessors)
 		- [Handling Single Bits](#handling-single-bits)
+		- [Handling Strings](#handling-strings)
+			- [Reading A String](#reading-a-string)
+			- [Writing A String](#writing-a-string)
+			- [Getting A String Length](#getting-a-string-length)
+			- [Getting A String Capacity](#getting-a-string-capacity)
+			- [Getting the Space Occupied by a String](#getting-the-space-occupied-by-a-string)
 		- [Tag Internal Attribute Functions](#tag-internal-attribute-functions)
 	- [Debugging](#debugging)
 
-# C API Documentation (2.1.19 API)
+# C API Documentation (2.2.0 API)
 
 This page describes the C API.  Please see the examples directory in the source for code.
 
@@ -438,6 +444,127 @@ There are two main ways to handle individual bits in the library for tags that a
 1. Do it yourself.   Pull down the word containing the bits you want to read and mask them off yourself.  This is fast and you can check multiple bits at the same time in one read operation.   However, writing is dangerous!  If there is anything other than your program writing to that word, you can overwrite other changes.  Note that the `plc_tag_get_bit()` and `plc_tag_set_bit()` functions work on any integer tag.
 2. (on ControlLogix, CompactLogix and Micro8xx) you can suffix your tag name with a period and a number indicating the bit.  E.g. `protocol=ab-eip&gateway=....&name=MyIntTag.23`.   This example will get the 24th bit (counting starts at zero!).   You will only be able to read an write that single bit with the tag.
 You can use most of the accessor functions and will get either 1 or 0 depending on the bit's state.   Writes are safe (at least as far as the CIP protocol allows) by internally sending a mask for OR-ing to set a bit and AND-ing to clear a bit.
+
+### Handling Strings
+
+The following API functions eases the use of strings.
+
+```c
+int plc_tag_get_string(int32_t tag_id, int string_start_offset, char *buffer, int buffer_length);
+int plc_tag_set_string(int32_t tag_id, int string_start_offset, const char *string_val);
+int plc_tag_get_string_length(int32_t tag_id, int string_start_offset);
+int plc_tag_get_string_capacity(int32_t tag_id, int string_start_offset);
+int plc_tag_get_string_total_length(int32_t tag_id, int string_start_offset);
+```
+
+#### Reading A String
+
+```c
+plc_tag_get_string(int32_t tag_id, int string_start_offset, char *buffer, int buffer_length);
+```
+
+This function retrieves a string from the internal tag buffer.  The client application or wrapper is responsible for managing the passed buffer memory.  **NOTE** do not use memory that can be moved independently of the application.  I.e. never use a managed block of memory because GC may move it while the C library is writing to it.  Bad things will happen.
+
+**Args**
+
+- **tag_id** - the handle to the tag created by calling `plc_tag_create()`.
+- **string_start_offset** - the byte offset of the beginning of the string in the tag buffer.
+- **buffer** - a character buffer in which to copy the tag data.  **NOTE** this needs to be sized such that zero termination character can be added!
+- **buffer_length** - the length, in characters, of the buffer.  **NOTE** if **_buffer_length_** is smaller than the size of the string, only the string characters that fit will be copied.
+
+**Return Values**
+
+- **PLCTAG_ERR_NOT_FOUND** - returned if the tag ID/handle does not map to a valid tag.
+- **PLCTAG_ERR_UNSUPPORTED** - returned if the tag type/PLC type does not have any string definition or is a type that cannot be accessed as a string such as a bit tag.
+- **PLCTAG_ERR_NO_DATA** - Returned if the tag data buffer is empty or missing.
+- **PLCTAG_ERR_OUT_OF_BOUNDS** - Returned if the tag data will be off the end of the internal tag buffer.
+
+#### Writing A String
+
+```c
+int plc_tag_set_string(int32_t tag_id, int string_start_offset, const char *string_val);
+```
+
+This function sets the string in the tag buffer to the value passed as a C-style string (zero-terminated).  **NOTE** The tag buffer will require sufficient space to store the new string value.   If the string is not zero-terminated in the PLC, then the termination character will not count toward that space.
+
+**Args**
+
+- **tag_id** - the handle to the tag created by calling `plc_tag_create()`.
+- **string_start_offset** - the byte offset of the beginning of the string in the tag buffer.
+- **string_val** - A C-style string to copy into the tag data buffer.   Must be zero terminated.
+
+**Return Values**
+
+- **PLCTAG_ERR_NOT_FOUND** - returned if the tag ID/handle does not map to a valid tag.
+- **PLCTAG_ERR_UNSUPPORTED** - returned if the tag type/PLC type does not have any string definition or is a type that cannot be accessed as a string such as a bit tag.
+- **PLCTAG_ERR_NO_DATA** - Returned if the tag data buffer is empty or missing.
+- **PLCTAG_ERR_NULL_PTR** - Returned if the passed C-string is NULL.
+- **PLCTAG_ERR_OUT_OF_BOUNDS** - Returned if writing the whole string would go out of bounds of the tag data buffer.
+- **PLCTAG_ERR_TOO_LARGE** - Returned if the string will not fit within the capacity of the string in the tag data buffer.
+
+**WARNING** As with reading tags, the string passed to the function must not be moved in memory during the call.
+
+#### Getting A String Length
+
+```c
+int plc_tag_get_string_length(int32_t tag_id, int string_start_offset);
+```
+
+This function returns the number of bytes in the string.  This is PLC/tag-specific.  **NOTE** if the PLC string is zero-terminated, the length reported will not count the termination byte!
+
+**Args**
+
+- **tag_id** - the handle to the tag created by calling `plc_tag_create()`.
+- **string_start_offset** - the byte offset of the beginning of the string in the tag buffer.
+
+**Return Values**
+
+The return value is negative if there is an error and the length of the string if there is no error.
+
+- **PLCTAG_ERR_NOT_FOUND** - returned if the tag ID/handle does not map to a valid tag.
+- **PLCTAG_ERR_UNSUPPORTED** - returned if the tag type/PLC type does not have any string definition or is a type that cannot be accessed as a string such as a bit tag.
+- **PLCTAG_ERR_NO_DATA** - Returned if the tag data buffer is empty or missing.
+
+#### Getting A String Capacity
+
+```c
+int plc_tag_get_string_capacity(int32_t tag_id, int string_start_offset);
+```
+
+This function returns a value of how large the string can be.   This is PLC/tag specific.   Note that some string types cannot be extended at this time.
+
+**Args**
+
+- **tag_id** - the handle to the tag created by calling `plc_tag_create()`.
+- **string_start_offset** - the byte offset of the beginning of the string in the tag buffer.
+
+**Return Values**
+
+The return value is negative if there is an error and the capacity of the string if there is no error.
+
+- **PLCTAG_ERR_NOT_FOUND** - returned if the tag ID/handle does not map to a valid tag.
+- **PLCTAG_ERR_UNSUPPORTED** - returned if the tag type/PLC type does not have any string definition or is a type that cannot be accessed as a string such as a bit tag.
+- **PLCTAG_ERR_NO_DATA** - Returned if the tag data buffer is empty or missing.
+
+#### Getting the Space Occupied by a String
+
+Strings can occupy more space than just their character contents would suggest.   For instance, AB strings have a leading count word and some have trailing padding.   This function returns the total number of bytes taken up by the string at the starting offset.  Use this function to skip past a string.
+
+```c
+int plc_tag_get_string_total_length(int32_t tag_id, int string_start_offset);
+```
+**Args**
+
+- **tag_id** - the handle to the tag created by calling `plc_tag_create()`.
+- **string_start_offset** - the byte offset of the beginning of the string in the tag buffer.
+
+**Return Values**
+
+The return value is negative if there is an error and the capacity of the string if there is no error.
+
+- **PLCTAG_ERR_NOT_FOUND** - returned if the tag ID/handle does not map to a valid tag.
+- **PLCTAG_ERR_UNSUPPORTED** - returned if the tag type/PLC type does not have any string definition or is a type that cannot be accessed as a string such as a bit tag.
+- **PLCTAG_ERR_NO_DATA** - Returned if the tag data buffer is empty or missing.
 
 ### Tag Internal Attribute Functions
 
