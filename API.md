@@ -447,7 +447,7 @@ You can use most of the accessor functions and will get either 1 or 0 depending 
 
 ### Handling Strings
 
-The following API functions eases the use of strings.
+The following API functions ease the use of strings.
 
 ```c
 int plc_tag_get_string(int32_t tag_id, int string_start_offset, char *buffer, int buffer_length);
@@ -469,7 +469,7 @@ This function retrieves a string from the internal tag buffer.  The client appli
 
 - **tag_id** - the handle to the tag created by calling `plc_tag_create()`.
 - **string_start_offset** - the byte offset of the beginning of the string in the tag buffer.
-- **buffer** - a character buffer in which to copy the tag data.  **NOTE** this needs to be sized such that zero termination character can be added!
+- **buffer** - a character buffer in which to copy the tag data.  **NOTE** this needs to be sized such that a zero termination character can be added!  The string is copied as a C-style string regardless of how it is stored in the PLC.
 - **buffer_length** - the length, in characters, of the buffer.  **NOTE** if **_buffer_length_** is smaller than the size of the string, only the string characters that fit will be copied.
 
 **Return Values**
