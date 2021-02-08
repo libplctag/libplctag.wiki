@@ -227,6 +227,12 @@ You can only register one logger callback.   The entire library will use that ca
 
 The registration function `plc_tag_register_logger()` will return `PLCTAG_STATUS_OK` on successful registration of the callback.   If there is already a callback registered, it will return `PLCTAG_ERR_DUPLICATE`.   The function to remove the logging callback, `plc_tag_unregister_logger()` will return `PLCTAG_STATUS_OK` on success and `PLCTAG_ERR_NOT_FOUND` if there was no logging function registered.
 
+Log messages are sent to the callback as they would be printed on stderr normally.   The arguments are as follows:
+
+- `tag_id` The tag handle of the tag to which the message applies, if that is applicable.  Some messages are sent from background tasks or for things that are not specific to a single tag.
+- `debug_level` The debug level of the originating debug printout statement.  This will let you know if the message is a warning, informational or merely detailed debugging.  This level will be filtered by the global debug level setting.
+- `message` The text string of the log message.   This string is *NOT* owned by the application.  It is owned by the library.   If you need to store it or change it, you must make a copy and modify or store that.   Do not free the string.  The library will manage it.
+
 **WARNING** There are some important restrictions on logging callback functions:
 
 - The logging callback will be called from multiple threads, sometimes simultaneously!  Your code must be thread aware and thread-safe.
