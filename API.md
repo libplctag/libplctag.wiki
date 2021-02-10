@@ -1,4 +1,4 @@
-- [C API Documentation (2.2.0 API)](#c-api-documentation-220-api)
+- [C API Documentation (2.3.0 API)](#c-api-documentation-230-api)
 	- [Tag Model](#tag-model)
 	- [Status Codes](#status-codes)
 		- [Printing Status Codes](#printing-status-codes)
@@ -40,7 +40,7 @@
 		- [Tag Internal Attribute Functions](#tag-internal-attribute-functions)
 	- [Debugging](#debugging)
 
-# C API Documentation (2.2.0 API)
+# C API Documentation (2.3.0 API)
 
 This page describes the C API.  Please see the examples directory in the source for code.
 
