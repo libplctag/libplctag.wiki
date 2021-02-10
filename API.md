@@ -34,6 +34,9 @@
 			- [Getting A String Length](#getting-a-string-length)
 			- [Getting A String Capacity](#getting-a-string-capacity)
 			- [Getting the Space Occupied by a String](#getting-the-space-occupied-by-a-string)
+		- [Handling Raw Bytes](#handling-raw-bytes)
+			- [Reading Raw Bytes](#reading-raw-bytes)
+			- [Writing Raw Bytes](#writing-raw-bytes)
 		- [Tag Internal Attribute Functions](#tag-internal-attribute-functions)
 	- [Debugging](#debugging)
 
@@ -571,6 +574,73 @@ The return value is negative if there is an error and the capacity of the string
 - **PLCTAG_ERR_NOT_FOUND** - returned if the tag ID/handle does not map to a valid tag.
 - **PLCTAG_ERR_UNSUPPORTED** - returned if the tag type/PLC type does not have any string definition or is a type that cannot be accessed as a string such as a bit tag.
 - **PLCTAG_ERR_NO_DATA** - Returned if the tag data buffer is empty or missing.
+
+
+
+
+
+
+
+
+
+
+### Handling Raw Bytes
+
+The following API functions support getting and setting unprocessed bytes directly from the tag data buffer.   These
+functions support bypassing the other data accessor functions either for direct client program use or for speed.
+
+```c
+int plc_tag_get_raw_bytes(int32_t tag_id, int start_offset, uint8_t *buffer, int buffer_length);
+int plc_tag_set_raw_bytes(int32_t tag_id, int start_offset, uint8_t *buffer, int buffer_length);
+```
+
+#### Reading Raw Bytes
+
+```c
+int plc_tag_get_raw_bytes(int32_t tag_id, int start_offset, uint8_t *buffer, int buffer_length);
+```
+
+This function retrieves a segment of raw, unprocessed bytes from the internal tag buffer.  The client application or wrapper is responsible for managing the passed buffer memory.  **NOTE** do not use memory that can be moved independently of the application.  I.e. never use a managed block of memory because GC may move it while the C library is writing to it.
+
+The data in the tag buffer is copied, unchanged, into the passed buffer.
+
+**Args**
+
+- **tag_id** - the handle to the tag created by calling `plc_tag_create()`.
+- **start_offset** - the byte offset of the beginning of the data to copy in the tag buffer.
+- **buffer** - a byte buffer in which to copy the tag data.  It must be at least as long as **buffer_length** bytes.
+- **buffer_length** - the length, in bytes, of the buffer.  If buffer length would exceed the end of the data in the tag data buffer, an out of bounds error is returned.
+
+**Return Values**
+
+- **PLCTAG_ERR_NOT_FOUND** - returned if the tag ID/handle does not map to a valid tag.
+- **PLCTAG_ERR_UNSUPPORTED** - returned if the tag type/PLC type that cannot be accessed as raw bytes such as a bit tag.
+- **PLCTAG_ERR_NO_DATA** - Returned if the tag data buffer is empty or missing.
+- **PLCTAG_ERR_NULL_PTR** - Returned if the passed buffer is NULL.
+- **PLCTAG_ERR_OUT_OF_BOUNDS** - Returned if the tag data will be off the end of the internal tag buffer.
+
+#### Writing Raw Bytes
+
+```c
+int plc_tag_set_raw_bytes(int32_t tag_id, int start_offset, uint8_t *buffer, int buffer_length);
+```
+
+This function takes a segment of raw, unprocessed bytes from the client program and copies it into the internal tag buffer starting at the specified location.  The client application or wrapper is responsible for managing the passed buffer memory.  **NOTE** do not use memory that can be moved independently of the application.  I.e. never use a managed block of memory because GC may move it while the C library is writing to it.
+
+**Args**
+
+- **tag_id** - the handle to the tag created by calling `plc_tag_create()`.
+- **start_offset** - the byte offset of the location in the tag data buffer to start copying the data in the passed buffer.
+- **buffer** - a byte buffer from which to copy the data.  It must be at least as long as **buffer_length** bytes.
+- **buffer_length** - the length, in bytes, of the buffer.  If buffer length would exceed the end of the data in the tag data buffer, an out of bounds error is returned.
+
+**Return Values**
+
+- **PLCTAG_ERR_NOT_FOUND** - returned if the tag ID/handle does not map to a valid tag.
+- **PLCTAG_ERR_UNSUPPORTED** - returned if the tag type/PLC type that cannot be accessed as raw bytes such as a bit tag.
+- **PLCTAG_ERR_NO_DATA** - Returned if the tag data buffer is empty or missing.
+- **PLCTAG_ERR_NULL_PTR** - Returned if the passed buffer is NULL.
+- **PLCTAG_ERR_OUT_OF_BOUNDS** - Returned if the tag data will be off the end of the internal tag buffer.
 
 ### Tag Internal Attribute Functions
 
