@@ -95,6 +95,7 @@ Each of these attributes may be used independently.   You can set up a tag that 
 |  | mlgx800 | _deprecated_ synonym for `micrologix800` |
 |  | micrologix | **preferred** Tell the library that this tag is in a Micrologix PLC. |
 |  | mlgx | _deprecated_ synonym for `micrologix` |
+|  | omron-njnx | **preferred** Tell the library that this tag is in an Omron NJ/NX PLC. |
 
 ### Optional AB-Specific Attributes
 
