@@ -1,4 +1,4 @@
-- [C API Documentation (2.3.0 API)](#c-api-documentation-230-api)
+- [C API Documentation (2.4.0 API)](#c-api-documentation-240-api)
 	- [Tag Model](#tag-model)
 	- [Status Codes](#status-codes)
 		- [Printing Status Codes](#printing-status-codes)
@@ -14,10 +14,12 @@
 	- [Controlling Multi-threaded Access to a Tag](#controlling-multi-threaded-access-to-a-tag)
 	- [Aborting an Operation](#aborting-an-operation)
 	- [Reading a Tag](#reading-a-tag)
-			- [Args](#args)
+		- [Args](#args)
 	- [Retrieving Tag Status](#retrieving-tag-status)
 	- [Writing a Tag](#writing-a-tag)
-	- [Retrieving Tag Size](#retrieving-tag-size)
+	- [Tag Size](#tag-size)
+		- [Retrieving Tag Size](#retrieving-tag-size)
+		- [Setting Tag Size](#setting-tag-size)
 	- [Getting Tag Data Elements](#getting-tag-data-elements)
 		- [Tag Data Accessors](#tag-data-accessors)
 			- [64-bit Integer Accessors.](#64-bit-integer-accessors)
@@ -40,7 +42,7 @@
 		- [Tag Internal Attribute Functions](#tag-internal-attribute-functions)
 	- [Debugging](#debugging)
 
-# C API Documentation (2.3.0 API)
+# C API Documentation (2.4.0 API)
 
 This page describes the C API.  Please see the examples directory in the source for code.
 
@@ -313,7 +315,7 @@ Reading a tag brings the data at the time of read into the local memory of the P
 int plc_tag_read(int32_t tag, int timeout);
 ```
 
-#### Args
+### Args
 
 - **tag** - the handle to the tag created by calling `plc_tag_create()`.
 - **timeout** - A timeout value in milliseconds.  If the value is zero, the function will set up the read request and immediately return.  If the timeout value is greater than zero, then the function will wait up to that number of milliseconds for the read operation to complete.  If the read does not complete in the timeout period, the operation will be aborted and the function will return `PLCTAG_ERR_TIMEOUT`.
@@ -353,15 +355,26 @@ int plc_tag_write(int32_t tag, int timeout);
 
 ***
 
-## Retrieving Tag Size
+## Tag Size
 
-The `plc_tag_size()` function retrieves the size of the tag in bytes.  If there is an error (they are negative) that will be returned instead.
+### Retrieving Tag Size
+
+The `plc_tag_get_size()` function retrieves the size of the tag in bytes.  If there is an error (they are negative) that will be returned instead.
 
 ```c
 int plc_tag_get_size(int32_t tag);
 ```
 
 **Returns** The size of the tag data in bytes or the error code (negative values).
+### Setting Tag Size
+
+The `plc_tag_set_size()` function sets the size of the tag in bytes.  If there is an error (they are negative) that will be returned instead.  The underlying tag buffer will be resized.   The contents of an expanded buffer past the previous size is not defined and may be random values.
+
+```c
+int plc_tag_set_size(int32_t tag);
+```
+
+**Returns** The previous size of the tag data in bytes or the error code (negative values).
 
 ***
 
