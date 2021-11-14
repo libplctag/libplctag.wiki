@@ -54,7 +54,7 @@ Tags are treated like arrays.  A tag that contains a single data element is trea
 
 Before describing the concrete parts of the API a brief explanation of the model is needed.   The library models each tag, or field within a tag, as an individual handle that your program can use.   There is no exposed concept of a PLC.  Just tags.
 
-A tag is a local reference to a region of PLC memory.  Depending on the PLC type and protocol the region may be named.For some protocols, the region is simply a type and register number (e.g. Modbus).  For other protocols, it is a name, possible array element, field names etc. (e.g. a CIP-based PLC).
+A tag is a local reference to a region of PLC memory.  Depending on the PLC type and protocol the region may be named. For some protocols, the region is simply a type and register number (e.g. Modbus).  For other protocols, it is a name, possible array element, field names etc. (e.g. a CIP-based PLC).
 
 The library provides functions to retrieve and set the values in the PLC's memory as well as many functions to extract and set specific data elements within a tag.  Note that a tag may not correspond directly to a named area in a PLC.  For instance, `MyNiftyArray[14]` with a length of 2 elements will get elements `MyNiftyTag[14]` and `MyNiftyTag[15]` from the tag `MyNiftyTag`.  Tags are referenced by an integer (32-bit) tag handle.
 
