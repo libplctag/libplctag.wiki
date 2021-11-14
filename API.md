@@ -1,4 +1,4 @@
-- [C API Documentation (2.3.0 API)](#c-api-documentation-230-api)
+- [C API Documentation (2.4.0 API)](#c-api-documentation-240-api)
 	- [Tag Model](#tag-model)
 	- [Status Codes](#status-codes)
 		- [Printing Status Codes](#printing-status-codes)
@@ -17,7 +17,7 @@
 			- [Args](#args)
 	- [Retrieving Tag Status](#retrieving-tag-status)
 	- [Writing a Tag](#writing-a-tag)
-	- [Retrieving Tag Size](#retrieving-tag-size)
+	- [Retrieving/Setting Tag Size](#retrievingsetting-tag-size)
 	- [Getting Tag Data Elements](#getting-tag-data-elements)
 		- [Tag Data Accessors](#tag-data-accessors)
 			- [64-bit Integer Accessors.](#64-bit-integer-accessors)
@@ -40,7 +40,7 @@
 		- [Tag Internal Attribute Functions](#tag-internal-attribute-functions)
 	- [Debugging](#debugging)
 
-# C API Documentation (2.3.0 API)
+# C API Documentation (2.4.0 API)
 
 This page describes the C API.  Please see the examples directory in the source for code.
 
@@ -54,7 +54,13 @@ Tags are treated like arrays.  A tag that contains a single data element is trea
 
 Before describing the concrete parts of the API a brief explanation of the model is needed.   The library models each tag, or field within a tag, as an individual handle that your program can use.   There is no exposed concept of a PLC.  Just tags.
 
+A tag is a local reference to a region of PLC memory.  Depending on the PLC type and protocol the region may be named.For some protocols, the region is simply a type and register number (e.g. Modbus).  For other protocols, it is a name, possible array element, field names etc. (e.g. a CIP-based PLC).
+
+The library provides functions to retrieve and set the values in the PLC's memory as well as many functions to extract and set specific data elements within a tag.  Note that a tag may not correspond directly to a named area in a PLC.  For instance, `MyNiftyArray[14]` with a length of 2 elements will get elements `MyNiftyTag[14]` and `MyNiftyTag[15]` from the tag `MyNiftyTag`.  Tags are referenced by an integer (32-bit) tag handle.
+
 Tag handles are designed to be very long lived.   They can live weeks or months.   In order to use the library to its full potential, it is important to note this.   Setting up and tearing down connections to a PLC are the heaviest operations possible.   They take significant time and multiple packets to handshake the connection set up.  The library automatically closes PLC connections after periods of no use (typically five seconds) and automatically reopens them when you try to do something with a tag handle.
+
+**Performance Tip:** Avoid creating and destroying tags often.
 
 Your program directly controls the lifetime of a handle.   It opens a handle to a PLC tag through the `plc_tag_create()` function and frees the resources used with the `plc_tag_destroy()` function.   All other resources are handled internally within the library.  The limit on tag handle IDs is on the order of several hundred million.  You will likely run into system constraints such as available memory, network bandwidth and CPU long before exhausting the internal limits of the library.
 
@@ -62,10 +68,10 @@ The lowest level of access to a tag is via the `plc_tag_read()` and `plc_tag_wri
 
 ## Status Codes
 
-Most functions return a status code.   It will be one of the following:
+Most functions return a status code.   It will be one of the following (the numeric value is given in parentheses):
 
 - PLCTAG_STATUS_PENDING (1) - Operation in progress. Not an error.
-- PLCTAG_STATUS_OK (0) - No error.
+- PLCTAG_STATUS_OK (0) - No error.  The operation was successful or the state of the tag is good.
 - PLCTAG_ERR_ABORT (-1) - The operation was aborted.
 - PLCTAG_ERR_BAD_CONFIG (-2) - the operation failed due to incorrect configuration.  Usually returned from a remote system.
 - PLCTAG_ERR_BAD_CONNECTION (-3) - the connection failed for some reason.  This can mean that the remote PLC was power cycled, for instance.
@@ -92,7 +98,7 @@ Most functions return a status code.   It will be one of the following:
 - PLCTAG_ERR_NO_RESOURCES (-24) - returned by the remote system when some resource allocation fails.
 - PLCTAG_ERR_NULL_PTR (-25) - usually an internal error, but can be returned when an invalid handle is used with an API call.
 - PLCTAG_ERR_OPEN (-26) - returned when an error occurs opening a resource such as a socket.
-- PLCTAG_ERR_OUT_OF_BOUNDS (-27) - usually returned when trying to write a value into a tag outside of the tag data bounds.
+- PLCTAG_ERR_OUT_OF_BOUNDS (-27) - usually returned when trying to write a value into a tag outside of the tag data bounds or reading a value outside of the tag data bounds.
 - PLCTAG_ERR_READ (-28) - returned when an error occurs during a read operation.  Usually related to socket problems.
 - PLCTAG_ERR_REMOTE_ERR (-29) - an unspecified or untranslatable remote error causes this.
 - PLCTAG_ERR_THREAD_CREATE (-30) - an internal library error.  If you see this, it is likely that everything is about to crash.
@@ -114,6 +120,8 @@ Use the `plc_tag_decode_error()` API function to print out status codes.   It ju
 const char *plc_tag_decode_error(int err);
 ```
 
+The string returned is a static C-style string. You may copy it, but do not attempt to free it in your program.
+
 ***
 
 ## Versions and Checking Library Compatibility
@@ -130,7 +138,7 @@ An example of a version is **2.1.9**.   This is:
 - Minor version 1 of the overall API.  There are several feature additions compared to 2.0.x such as the callback, bit handling and log handling API functions.
 - Patch version 9.  This is the ninth incremental patch version and contains both bug fixes and non-API feature additions over previous releases.
 
-If you need at least a specific version of the library, the `plc_tag_check_lib_version()` function can help.   It takes three integer parameters: a major version number, a minor version number, and a patch version number.   These are used in SemVer-like fashion.  The function will return `PLCTAG_STATUS_OK` if the following are true and `PLCTAG_ERR_UNSUPPORTED`:
+If you need at least a specific version of the library, the `plc_tag_check_lib_version()` function can help.   It takes three integer parameters: a major version number, a minor version number, and a patch version number.   These are used in SemVer-like fashion.  The function will return `PLCTAG_STATUS_OK` if the following are true and `PLCTAG_ERR_UNSUPPORTED` if the following are not all true:
 
 - The version major value you request is exactly the same as the library's version major value.
 - The version minor value you request is less than or equal to the library's version minor value.
@@ -148,11 +156,13 @@ It is strongly recommended that you start off your programs or wrappers with a c
 
 ### Creating a Tag
 
-In order to create a tag handle, you must know what protocol you are going to use and any arguments that that protocol requires.  The entire set of information for accessing a tag is contained in a string that is passed to the `plc_tag_create()` function.  This string is formatted in a manner similar to a URL.  It is composed of key-value pairs delimited by ampersands.   Note that this function does not create a tag in the PLC.  It creates or opens a handle to a tag or field within a tag that already exists in the PLC.
+In order to create a tag handle, you must know what protocol you are going to use and any arguments that that protocol requires.  The entire set of information for accessing a tag is contained in a string that is passed to the `plc_tag_create()` function.  This string is formatted in a manner similar to a URL.  It is composed of key-value pairs delimited by ampersands.   **Note that this function does not create a tag in the PLC**.  It creates or opens a handle to a tag or field within a tag that already exists in the PLC.
 
 ```c
 int32_t plc_tag_create(const char *attrib_str, int timeout);
 ```
+
+**Arguments** A C-style string (nul character terminated) that contains all the attributes needed to create the tag, and an integer value for the number of milliseconds to wait until the tag is created.  If you use zero for the timeout value, the function may return before the underlying PLC connection is set up.   Generally connections are shared, so a second tag created against a given PLC may return almost immediately if the another tag is already connected to the same PLC.
 
 **Returns** an integer handle to a tag in most cases.  If there was an error that prevented any creation of the tag at all (i.e. no memory), a negative value will be returned.  The value will be one of the above errors.
 
@@ -161,16 +171,18 @@ The _attrib_str_ argument depends on the protocol type.  The caller is responsib
 #### Example
 
 ```c
-int32_t tag = plc_tag_create("protocol=ab_eip&gateway=192.168.1.42&path=1,0&cpu=LGX&elem_count=10&name=myDINTArray", 1000);
+int32_t tag = plc_tag_create("protocol=ab_eip&gateway=192.168.1.42&path=1,0&cpu=LGX&elem_count=10&name=myDINTArray[0]", 1000);
 ```
 
 ### Destroying a Tag
 
-Tags handles use internal resources and must be freed.  **DO NOT** use _free()_.  Tags are more than a single block of memory internally (though we'd like that level of simplicity).  To free a tag, the `plc_tag_destroy()` function must be called:
+Tags handles use internal resources and must be freed.  **DO NOT** use `free()`.  Tags are more than a single block of memory internally (though we'd like that level of simplicity).  To free a tag, the `plc_tag_destroy()` function must be called:
 
 ```c
 int plc_tag_destroy(int32_t tag);
 ```
+
+**Your program is responsible for creating and destroying tags when you are done with them!**  The library will manage all internal resources, but your program is responsible for determining when to destroy a tag handle.  The library allocates tag handles in such as way as to minimize the chance that a given tag handle will be reused.
 
 **Returns** an error code from above.
 
@@ -353,7 +365,7 @@ int plc_tag_write(int32_t tag, int timeout);
 
 ***
 
-## Retrieving Tag Size
+## Retrieving/Setting Tag Size
 
 The `plc_tag_size()` function retrieves the size of the tag in bytes.  If there is an error (they are negative) that will be returned instead.
 
@@ -364,6 +376,16 @@ int plc_tag_get_size(int32_t tag);
 **Returns** The size of the tag data in bytes or the error code (negative values).
 
 ***
+
+The `plc_tag_set_size()` function sets the underlying buffer size (in bytes) of the tag. This is considered an advanced API function call and generally should not be used unless you are working with raw CIP tags.
+
+```c
+int plc_tag_set_size(int32_t tag, int new_size);
+```
+
+**Arguments** The function takes a tag ID/handle and an integer for the new size.  If the new size is larger than the old size, the added elements may contain garbage data.   If the new size is smaller than the old size, then the higher offsets will be cut off and that data will be permanently lost.
+
+**Returns** the previous size, in bytes, of the tag's internal data buffer or a negative value for any error.
 
 ## Getting Tag Data Elements
 

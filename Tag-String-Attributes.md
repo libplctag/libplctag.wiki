@@ -70,9 +70,9 @@ Each of these attributes may be used independently.   You can set up a tag that 
 | --------- | ----- | ----- |
 | cpu | **deprecated** see `plc` attribute | Determines the type of the PLC. |
 | gateway | **Required** IP address or host name | This tells the library what host name or IP address to use for the PLC or the gateway to the PLC (in the case that the PLC is remote). |
-| elem_size | **Required/Optional** An integer number of bytes per tag element | Only **required** for some PLC types such as PCCC-based PLCs. |
-| name | **Required** the full name of a tag, e.g. `TestBigTag[10,42]` for CIP-based PLCs. | This is the full name of the tag.  For program tags, prepend `Program:<program name>.` where `<program name>` is the name of the program in which the tag is created. For PCCC-based PLCs, examples include `N7:4`, `ST18:26`, `L20:2`. |
-| path | **Required/Optional** Only for PLCs with additional routing | This attribute is **required** for CompactLogix/ControlLogix tags and for tags using a DH+ protocol bridge (i.e. a DHRIO module) to get to a PLC/5, SLC 500, or MicroLogix PLC on a remote DH+ link.  The attribute is ignored if it is not a DH+ bridge route, but will generate a warning if debugging is active.  Note that Micro800 connections must not have a path attribute. |
+| elem_size | **Required/Optional** A positive integer number of bytes per tag element | Only **required** for some PLC types. Generally not required as of version 2.4.0 |
+| name | **Required** the full name of a tag, e.g. `TestBigTag[10,42]` for CIP-based PLCs. | This is the full name of the tag.  For CIP-based PLCs, to access program tags, prepend `Program:<program name>.` where `<program name>` is the name of the program in which the tag is created. Example: `Program:MyProgram.MyTag`.  This will access the tag `MyTag` in the program `MyProgram`.  For PCCC-based PLCs, examples include `N7:4`, `ST18:26`, `L20:2`, `B3:4/2`, `MG14:6.en` etc.  Many common field name abbeviations are supported. |
+| path | **Required/Optional** Only for PLCs with additional routing | This attribute is **required** for CompactLogix/ControlLogix tags and for tags using a DH+ protocol bridge (i.e. a DHRIO module) to get to a PLC/5, SLC 500, or MicroLogix PLC on a remote DH+ link.  The attribute is ignored if it is not a DH+ bridge route, but will generate a warning if debugging is active.  Note that Micro800 connections must **not** have a path attribute. |
 | plc | **Required** **preferred** Determines the type of the PLC | See the table below for options. |
 |  | controllogix | **preferred** Tell the library that this tag is in a Control Logix-class PLC. |
 |  | lgx | _deprecated_ synonym for `controllogix` |
@@ -101,7 +101,8 @@ Each of these attributes may be used independently.   You can set up a tag that 
 
 | Attribute | Value | Notes |
 | --------- | ----- | ----- |
-| use_connected_msg | **Optional** 1 = use CIP connection, 0 = use UCMM | Control whether to use connected or unconnected messaging.  Only valid on Logix-class PLCs.   Connected messaging is required on Micro800 and DH+ bridged links.  Default is PLC-specific and link-type specific.  Generally you do not need to set this. |
+| use_connected_msg | **Optional** 1 = use CIP connection, 0 = use UCMM | Control whether to use connected or unconnected messaging.  Only valid on Logix-class PLCs.   Connected messaging is required on Micro800 and DH+ bridged links.  Default is PLC-specific and link-type specific.  Generally you do not need to set this. This defaults to `1` (true) for PLCs that support it. |
+| allow_packing |  **Optional** 1 = (default) allow use of multi-request CIP command, 0 = use only one CIP request per packet. | This is specific to individual PLC models.   Generally only Control Logix-class PLCs support it.  It is the default for those PLCs that support it as it greatly increases the performance of the communication channel to the PLC. |
 
 ## Modbus-Specific Attributes
 
