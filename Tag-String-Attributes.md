@@ -28,17 +28,29 @@ Valid as of version **2.2.0**.
 
 | Attribute | Value | Notes |
 | --------- | ----- | ----- |
-| auto_sync_read_ms | **Optional** An integer number of milliseconds to periodically read data from the PLC. | Use this attribute to automatically read data from the PLC on a set interval. This can be used in conjunction with the `PLCTAG_EVENT_READ_STARTED` and `PLCTAG_EVENT_READ_COMPLETED` events to respond to the data updates. |
-| auto_sync_write_ms | **Optional** An integer number of milliseconds to buffer tag data changes before writing to the PLC. | Use this attribute to automatically write data to the PLC a set duration after setting its value. This can be used to lower the actual number of write operations by locally buffering local writes, and only writing to the PLC the most recent one when the wait completes.  You can determine when a write starts and completes by catching the `PLCTAG_EVEN_WRITE_STARTED` and `PLCTAG_EVENT_WRITE_COMPLETED` events with a callback. |
 | debug | **Optional** 0-5 | An integer defining the current debugging level. Level ranges from 1 providing only hard error outputs to 5 providing very detailed outputs of all aspects of the library's actions.  Usually 3 or 4 are more useful.   Defined in the C header as `PLCTAG_DEBUG_ERROR` (1), `PLCTAG_DEBUG_WARN` (2) , `PLCTAG_DEBUG_INFO` (3), `PLCTAG_DEBUG_DETAIL` (4), `PLCTAG_DEBUG_SPEW` (5), with `PLCTAG_DEBUG_NONE` (0) used to turn off all debugging.   Defaults to `PLCTAG_DEBUG_NONE` (0). |
 | elem_count | **Optional** An integer number of elements per tag | All tags are treated as arrays.   Tags that are not arrays are considered to have a length of one element.  This attribute determines how many elements are in the tag. Defaults to one (1) if not found. |
+| elem_size | **Optional/Required** An integer number of bytes per element | This attribute determines the size of a single element of the tag.  Modbus PLCs do not need this as the register type defines the size.   Some Allen-Bradley PLCs (generally Logix-class PLCs) do not require this attribute.  Some PLCs do.  Please look at the PLC-specific sections for more detail. |
+| read_cache_ms | **Optional** An integer number of milliseconds to cache read data. | Use this attribute to cause the tag read operations to cache data the requested number of milliseconds.   This can be used to lower the actual number of requests against the PLC.  Example read_cache_ms=100 will result in read operations no more often than once every 100 milliseconds. |
+
+### Optional Generic Byte-order Attributes
+
+These attributes control how the library interprets the binary data sent from and to the PLC.   Generally the defaults are correct.   However, if you are using a PLC that is not directly supported, you may need to set some of these to get correct results.
+
+| Attribute | Value | Notes |
+| --------- | ----- | ----- |
 | int16_byte_order | **Optional** A string indicating the byte order of 16-bit integers. | Allowable values include `01` (little-endian) and `10` (big-endian).  Defaults to `10` for Modbus and `01` for Allen-Bradley.|
 | int32_byte_order | **Optional** A string indicating the byte order of 32-bit integers. | Defaults to `3210`, strict big-endian, for Modbus and `0123` for Allen-Bradley PLCs. |
 | int64_byte_order | **Optional** A string indicating the byte order of 64-bit integers. | Defaults to `76543210`, strict big-endian, for Modbus and `01234567` for Allen-Bradley PLCs. |
-| elem_size | **Optional/Required** An integer number of bytes per element | This attribute determines the size of a single element of the tag.  Modbus PLCs do not need this as the register type defines the size.   Some Allen-Bradley PLCs (generally Logix-class PLCs) do not require this attribute.  Some PLCs do.  Please look at the PLC-specific sections for more detail. |
 | float32_byte_order | **Optional** A string indicating the byte order of 32-bit floating point values. | Defaults to `3210`, strict big-endian, for Modbus. Allen-Bradley PLCs default to the PLC-native order. |
 | float64_byte_order | **Optional** A string indicating the byte order of 64-bit floating point values. | Defaults to `76543210`, strict big-endian, for Modbus. Defaults to `01234567` for Allen-Bradley PLCs. |
-| read_cache_ms | **Optional** An integer number of milliseconds to cache read data. | Use this attribute to cause the tag read operations to cache data the requested number of milliseconds.   This can be used to lower the actual number of requests against the PLC.  Example read_cache_ms=100 will result in read operations no more often than once every 100 milliseconds. |
+
+### Optional Generic String Attributes
+
+These attributes control how string data is interpreted.  The defaults generally work for standard types.   Modbus does not have defaults.  If you want to use the string API functions for a Modbus PLC, you will need to set these.   Rockwell/Allen-Bradley PLCs have defaults that work with standard types.   If you create your own string-like UDTs on Control/CompactLogix systems, you will need to provide the correct string definitions to the library in tag attribute strings for tags that access strings.   **You must do this if you use your own UDT definitions otherwise data corruption and overwrite may be possible!**
+
+| Attribute | Value | Notes |
+| --------- | ----- | ----- |
 | str_count_word_bytes | **Optional** A positive integer value of 1, 2, 4, or 8 determining how big the leading count word is in a string. | Defaults are set per PLC type.  AB Logix PLCs default to 4.  AB PCCC PLCs default to 2.   Must be used with **_str_is_counted_**. |
 | str_is_byte_swapped | **Optional** A boolean (1 for true, 0 for false) determining whether character bytes are swapped within 16-bit words. | Defaults are set per PLC type.  AB Logix PLCs default to 0 (false) and PCCC PLCs default to 1 (true). |
 | str_is_counted | **Optional** A boolean (1 for true, 0 for false) determining whether strings have a count word or not. | Defaults are set per PLC type.   AB PLCs default to 1 (true).  If set true, must be used with **_str_count_word_bytes_**. |
@@ -49,6 +61,11 @@ Valid as of version **2.2.0**.
 | str_total_length | **Optional** A positive integer value determining the total number of bytes used in the tag buffer by a string.   Must be used with **_str_is_fixed_length_**. | Defaults are set per PLC type.   AB Logix PLCs default to 88.  AB PCCC PLCs default to 84. |
 
 ### Auto-Sync
+
+| Attribute | Value | Notes |
+| --------- | ----- | ----- |
+| auto_sync_read_ms | **Optional** An integer number of milliseconds to periodically read data from the PLC. | Use this attribute to automatically read data from the PLC on a set interval. This can be used in conjunction with the `PLCTAG_EVENT_READ_STARTED` and `PLCTAG_EVENT_READ_COMPLETED` events to respond to the data updates. |
+| auto_sync_write_ms | **Optional** An integer number of milliseconds to buffer tag data changes before writing to the PLC. | Use this attribute to automatically write data to the PLC a set duration after setting its value. This can be used to lower the actual number of write operations by locally buffering local writes, and only writing to the PLC the most recent one when the wait completes.  You can determine when a write starts and completes by catching the `PLCTAG_EVEN_WRITE_STARTED` and `PLCTAG_EVENT_WRITE_COMPLETED` events with a callback. |
 
 The two attributes `auto_sync_read_ms` and `auto_sync_write_ms` control automatic reading and writing of tags providing a level of transparent operation.  Using these you can avoid most use of `plc_tag_read()` and `plc_tag_write()`.  You should continue to check `plc_tag_status()` from time to time or use callbacks to capture the status asynchronously.  Note that the underlying operating system controls how long threads run and how long a thread may wait before getting CPU time.  It is important to make sure that your platform, network and PLC will support your requested read period or write wait time.  Values under 10-20ms will probably not work well.
 
