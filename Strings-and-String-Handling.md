@@ -1,5 +1,10 @@
 # String Handling
 
+- [String Handling](#string-handling)
+  - [Warnings](#warnings)
+  - [Library String Support](#library-string-support)
+  - [User-defined String-like UDTs](#user-defined-string-like-udts)
+
 ## Warnings
 
 Strings are challenging in many PLC environments.   Every PLC seems to have different definitions of strings and how they are laid out in memory.  **Getting the definitions for a string value incorrect can result in data overwrites or corrupted data within a tag!**
@@ -56,4 +61,3 @@ To illustrate the padding requirements, here is the definition for a string with
 
 The string will be 16 bytes long and there will be 2 padding bytes.   Note that when you make your own string UDTs, you should calculate the size of the resulting UDT and make sure that you do not waste space in padding.
 
- 
