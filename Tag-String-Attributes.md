@@ -3,8 +3,10 @@
 - [Introduction](#introduction)
   - [Generic Attributes](#generic-attributes)
     - [Required Generic Attributes](#required-generic-attributes)
-    - [Optional Generic Attributes.](#optional-generic-attributes)
-    - [Auto-Sync](#auto-sync)
+    - [Optional Generic Attributes](#optional-generic-attributes)
+    - [Optional Generic Byte-order Attributes](#optional-generic-byte-order-attributes)
+    - [Optional Generic String Attributes](#optional-generic-string-attributes)
+    - [Optional Generic Auto-Sync Attributes](#optional-generic-auto-sync-attributes)
   - [AB-Specific Attributes](#ab-specific-attributes)
     - [Required AB-Specific Attributes](#required-ab-specific-attributes)
     - [Optional AB-Specific Attributes](#optional-ab-specific-attributes)
@@ -18,13 +20,13 @@ The tag types support various attributes. **Note** that attributes (and values) 
 
 ### Required Generic Attributes
 
-Valid as of version **2.2.0**.
+Valid as of version **2.5.0**.
 
 | Attribute | Value | Notes |
 | --------- | ----- | ----- |
 | protocol | **Required** `ab_eip` or `ab-eip` for Allen-Bradley PLCs and `modbus-tcp` or `modbus_tcp` for Modbus TCP PLCs. | Determines the type of the PLC protocol.|
 
-### Optional Generic Attributes.
+### Optional Generic Attributes
 
 | Attribute | Value | Notes |
 | --------- | ----- | ----- |
@@ -60,7 +62,7 @@ These attributes control how string data is interpreted.  The defaults generally
 | str_pad_bytes | **Optional** A positive integer value determining the total number of padding bytes at the end of a string. | Defaults are set per PLC type.   AB Logix PLCs default to 2.   AB PCCC PLCs default to 0. |
 | str_total_length | **Optional** A positive integer value determining the total number of bytes used in the tag buffer by a string.   Must be used with **_str_is_fixed_length_**. | Defaults are set per PLC type.   AB Logix PLCs default to 88.  AB PCCC PLCs default to 84. |
 
-### Auto-Sync
+### Optional Generic Auto-Sync Attributes
 
 | Attribute | Value | Notes |
 | --------- | ----- | ----- |
