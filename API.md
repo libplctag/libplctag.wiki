@@ -1,4 +1,4 @@
-- [C API Documentation (2.4.0 API)](#c-api-documentation-240-api)
+- [C API Documentation (2.5.0 API)](#c-api-documentation-250-api)
 	- [Tag Model](#tag-model)
 	- [Status Codes](#status-codes)
 		- [Printing Status Codes](#printing-status-codes)
@@ -40,7 +40,7 @@
 		- [Tag Internal Attribute Functions](#tag-internal-attribute-functions)
 	- [Debugging](#debugging)
 
-# C API Documentation (2.4.0 API)
+# C API Documentation (2.5.0 API)
 
 This page describes the C API.  Please see the examples directory in the source for code.
 
@@ -204,18 +204,22 @@ After this function returns, the library will have cleaned up all internal threa
 
 ### Event Callback
 
-The event callback API comprises two functions:
+The event callback API comprises three functions:
 
 ```c
 int plc_tag_register_callback(int32_t tag_id, void (*tag_callback_func)(int32_t tag_id, int event, int status));
+int plc_tag_register_callback_ex(int32_t tag_id, void (*tag_callback_func)(int32_t tag_id, int event, int status, void *userdata), void *userdata);
 int plc_tag_unregister_callback(int32_t tag_id);
 ```
 
 Each tag may have zero or one callback functions registered.   Attempting to register a callback on a tag with a callback will return the error `PLCTAG_ERR_DUPLICATE`.  A successful registration will return `PLCTAG_STATUS_OK`.
 Attempting to unregister a callback from a tag without one will return `PLCTAG_ERR_NOT_FOUND`.  If there is a callback registered on the tag, it will be removed and `PLCTAG_STATUS_OK` returned.
 
+You may only register one callback regardless of which register function you call.
+
 The library provides a function to register a callback on a tag.   The following events generate a call to the callback function:
 
+- PLCTAG_EVENT_CREATED (7) - The callback is called after a tag creation completes.  The final status of the creation is passed to the callback as well.  This is not as well supported in some cases, so only depend on this for normal tags and not tags like _@tags_.
 - PLCTAG_EVENT_READ_STARTED (1) - a read of the tag has been requested.  The callback is called immediately before the underlying protocol implementation is called.
 - PLCTAG_EVENT_READ_COMPLETED (2) - The callback is called after a read completes.  The final status of the read is passed to the callback as well.
 - PLCTAG_EVENT_WRITE_STARTED (3) - As with reads, the callback is called when a write is requested.   The callback can change the data in the tag and the changes will be sent to the PLC.
@@ -223,11 +227,14 @@ The library provides a function to register a callback on a tag.   The following
 - PLCTAG_EVENT_ABORTED (5) - The callback function is called when something calls plc_tag_abort() on the tag.
 - PLCTAG_EVENT_DESTROYED (6) - The callback function is called when the tag is being destroyed.   It is not safe to call any API functions on the tag at this time.  This is purely for the callback to manage any application state.
 
+The second callback type allows your application to pass a pointer-sized value and get it back when the callback is called.   **WARNING** If you use a language where objects can move in memory such as Java or .Net, you must make sure that the objects are pinned and cannot move! If you do not, you may crash the application.  The library has no idea that the garbage collector in those types of languages exists and has no way of correcting pointers.
+
 Event callbacks have some restrictions:
 
-1. Do not do anything that could block!
+1. Do not do anything that could block!  The callback is called from within very performance-sensitive code.
 2. The callback function _may_ be called by an internal thread in the library.  Your code is responsible for ensuring safe access to the internals of your application.   Some events will result in the callback being called in the same thread that called the underlying API function.  For instance, when your code calls plc_tag_abort(), the callback will be called in the same thread context.   If you are using asychronous calls to read and write tags, the callback will be called by one of the library's internal threads.   Do not assume either case!
-3. Callbacks are called for all six of the entry points listed above.   The event parameter passed to the callback function tells your application which event is happening.
+3. Callbacks are called for all seven of the entry points listed above.   The event parameter passed to the callback function tells your application which event is happening.
+4. Since callbacks can be called somewhat asynchronously, some reordering of events may happen.  This is going to be fixed in later versions of library.
 
 ### Log Callback
 
