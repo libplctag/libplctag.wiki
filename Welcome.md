@@ -7,6 +7,7 @@ Please look over the examples in the _src/examples_ directory in the repository 
 Useful pages:
 
 - [API](https://github.com/libplctag/libplctag/wiki/API)
+- [Tag string attributes](https://github.com/libplctag/libplctag/wiki/Tag-String-Attributes)
 - [History](https://github.com/libplctag/libplctag/wiki/History)
 - [C#/.Net wrapper](https://github.com/libplctag/libplctag.NET)
 - [Java wrapper](https://github.com/libplctag/libplctag4j)
