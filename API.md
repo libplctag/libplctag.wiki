@@ -4,7 +4,7 @@
 		- [Printing Status Codes](#printing-status-codes)
 	- [Versions and Checking Library Compatibility](#versions-and-checking-library-compatibility)
 	- [Tag Life Cycle](#tag-life-cycle)
-		- [Creating a Tag](#creating-a-tag)
+		- [Creating a Tag Handle](#creating-a-tag-handle)
 			- [Example](#example)
 		- [Destroying a Tag](#destroying-a-tag)
 		- [Shutting Down the Library](#shutting-down-the-library)
@@ -154,15 +154,26 @@ It is strongly recommended that you start off your programs or wrappers with a c
 
 ## Tag Life Cycle
 
-### Creating a Tag
+### Creating a Tag Handle
 
-In order to create a tag handle, you must know what protocol you are going to use and any arguments that that protocol requires.  The entire set of information for accessing a tag is contained in a string that is passed to the `plc_tag_create()` function.  This string is formatted in a manner similar to a URL.  It is composed of key-value pairs delimited by ampersands.   **Note that this function does not create a tag in the PLC**.  It creates or opens a handle to a tag or field within a tag that already exists in the PLC.
+In order to create a tag handle, you must know what protocol you are going to use and any arguments that that protocol requires.  The entire set of information for accessing a tag is contained in a string that is passed to one of the `plc_tag_create()` or `plc_tag_create_ex()` functions.  This string is formatted in a manner similar to a URL.  It is composed of key-value pairs delimited by ampersands.   **Note that calling one of these functions does not create a tag in the PLC**.  They create or open a handle to a tag or field within a tag that already exists in the PLC.
+
+Use the second function if you need to create a tag handle and immediately set a callback to catch events on it.  The first function is equivalent to calling the second function with _NULL_ for the callback and user data pointers.
 
 ```c
 int32_t plc_tag_create(const char *attrib_str, int timeout);
+int32_t plc_tag_create_ex(const char *attrib_str, void (*tag_callback_func)(int32_t tag_id, int event, int status, void *userdata), void *userdata, int timeout);
 ```
 
-**Arguments** A C-style string (nul character terminated) that contains all the attributes needed to create the tag, and an integer value for the number of milliseconds to wait until the tag is created.  If you use zero for the timeout value, the function may return before the underlying PLC connection is set up.   Generally connections are shared, so a second tag created against a given PLC may return almost immediately if the another tag is already connected to the same PLC.
+**Arguments** 
+
+`attrib_str`: A C-style string (nul character terminated) that contains all the attributes needed to create the tag.  
+
+`tag_callback_func`: a C function pointer to a callback function that will be used when various events within the tag's lifecycle are generated.   If you need events early in the tag's lifetime, use the extended create function.
+
+`userdata`: A C void pointer value.   This will be passed to every invocation of the callback.   It is your responsibility to make sure that the pointer is always pointing to valid memory.   The library does not do anything with the pointer other than pass it back to you.  For systems such as Java that have garbage collected memory, you must only pass values that either are pinned so that the garbage collector does not move them or pass values that are not pointers.
+
+`timeout`: a value in milliseconds to wait for the tag handle creation to complete.   Most types of tags will automatically do a read before the create process is considered complete. If you use zero for the timeout value, the function may return before the underlying PLC connection is set up.  In that case you should use `plc_tag_status()` to determine when the tag handle is ready for use. Generally connections are shared, so a second tag created against a given PLC may return almost immediately if the another tag is already connected to the same PLC.
 
 **Returns** an integer handle to a tag in most cases.  If there was an error that prevented any creation of the tag at all (i.e. no memory), a negative value will be returned.  The value will be one of the above errors.
 
