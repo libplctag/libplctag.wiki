@@ -40,7 +40,7 @@ This was highly desired by users.  Depends on refactoring and portability enhanc
 
 ## CIP-Based PLC Discovery
 
-Issue #47.   CIP does allow for PLC discovery.  However, this requires use of UDT (for broadcast) which is not at all supported in the platform code, yet.   
+Issue #47.   CIP does allow for PLC discovery.  However, this requires use of UDP (for broadcast) which is not at all supported in the platform code, yet.   
 
 * First UDT support needs to be added to the platform code on all platforms.
 * This will require a bit of a rethink of how responses are handled.   Responses to queries like this can be extremely delayed (seconds).  We need to be able to route responses based on internal ID/sequence tracking as we might have more than one request in flight.
