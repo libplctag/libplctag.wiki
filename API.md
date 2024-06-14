@@ -1,4 +1,4 @@
-- [C API Documentation (2.5.0 API)](#c-api-documentation-250-api)
+- [C API Documentation (2.6.0 API)](#c-api-documentation-260-api)
 	- [Tag Model](#tag-model)
 	- [Status Codes](#status-codes)
 		- [Printing Status Codes](#printing-status-codes)
@@ -40,7 +40,7 @@
 		- [Tag Internal Attribute Functions](#tag-internal-attribute-functions)
 	- [Debugging](#debugging)
 
-# C API Documentation (2.5.0 API)
+# C API Documentation (2.6.0 API)
 
 This page describes the C API.  Please see the examples directory in the source for code.
 
@@ -689,6 +689,7 @@ Some tag internal attributes are exposed via the following functions:
 ```c
 int plc_tag_get_int_attribute(int32_t tag, const char *attrib_name, int default_value);
 int plc_tag_set_int_attribute(int32_t tag, const char *attrib_name, int new_value);
+int plc_tag_get_byte_array_attribute(int32_t tag, const char *attrib_name, uint8_t *buffer, int buffer_length);
 ```
 
 When getting an attribute you must provide the tag ID (or zero for library-level attributes), the attribute name, and a default value to return in case the attribute was not found.
@@ -697,17 +698,19 @@ When setting an attribute, the function `plc_tag_set_int_attribute()` will retur
 
 The following attributes are currently supported.
 
-|   Attribute   | R/W | Tag/Library | Meaning |
-|   --:         | :-: |    :-:      |  :-     |
-| debug   |R/W| Library | **Preferred** Get or set the tag debug level.   This duplicates the existing `plc_tag_set_debug_level()` function. |
-| debug_level   |R/W| Library | **Deprecated** Get or set the tag debug level.   This duplicates the existing `plc_tag_set_debug_level()` function. |
-| version_major | R | Library | Get the major version of the library version.  E.g. if the library is version 2.1.5, the attribute will return 2. |
-| version_minor | R | Library | Get the minor version of the library.   If the library is version 2.1.5, this will return 1. |
-| version_patch | R | Library | Get the patch version of the library.   If the library is version 2.1.5, this will return 5. |
-| size | R | Tag | Get the size in bytes used by the tag.  Duplicates the functionality of `plc_tag_get_size()` |
-| read_cache_ms | R/W | Tag | Get or set the amount of time to cache read results, in milliseconds. |
-| elem_size | R | Tag | Returns the size in bytes of a single element of the tag (treating the tag as an array, perhaps of size 1). |
-| elem_count | R | Tag | Returns the size of the tag in number of elements if the tag is an array, one (1) otherwise. |
+|   Attribute   | R/W | Tag/Library | Type | Meaning |
+|   --:         | :-: |    :-:      | :-   |  :-     |
+| debug   |R/W| Library | integer | **Preferred** Get or set the tag debug level.   This duplicates the existing `plc_tag_set_debug_level()` function. |
+| debug_level   |R/W| Library | integer | **Deprecated** Get or set the tag debug level.   This duplicates the existing `plc_tag_set_debug_level()` function. |
+| version_major | R | Library | integer | Get the major version of the library version.  E.g. if the library is version 2.1.5, the attribute will return 2. |
+| version_minor | R | Library | integer | Get the minor version of the library.   If the library is version 2.1.5, this will return 1. |
+| version_patch | R | Library | integer | Get the patch version of the library.   If the library is version 2.1.5, this will return 5. |
+| size | R | Tag | integer | Get the size in bytes used by the tag.  Duplicates the functionality of `plc_tag_get_size()` |
+| read_cache_ms | R/W | Tag | integer | Get or set the amount of time to cache read results, in milliseconds. |
+| elem_size | R | Tag | integer | Returns the size in bytes of a single element of the tag (treating the tag as an array, perhaps of size 1). |
+| elem_count | R | Tag | integer | Returns the size of the tag in number of elements if the tag is an array, one (1) otherwise. |
+| raw_tag_type_bytes | R | Tag | byte buffer | Copies the raw tag type information into the passed byte buffer.  Only for use with the new function `plc_tag_get_byte_array_attribute()` |
+| raw_tag_type_bytes.length | R | Tag | integer | Returns the size of the tag raw type information in bytes.  Use this to determine how big your buffer needs to be. |
 
 ## Debugging
 
