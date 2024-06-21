@@ -700,17 +700,19 @@ The following attributes are currently supported.
 
 |   Attribute   | R/W | Tag/Library | Type | Meaning |
 |   --:         | :-: |    :-:      | :-   |  :-     |
+| auto_sync_read_ms   |R/W| Tag | integer | Read or set the auto sync interval for reading the tag value.  If this is set, the tag will automatically read the value from the PLC at approximately the interval specified.  This is a best effort. |
+| auto_sync_write_ms   |R/W| Tag | integer | Read or set the auto sync delay for writing the tag value.  If this is set, the tag will automatically write the value to the PLC after the specified delay when the tag's value has been changed in the PC.  This is a best effort delay. The delay is to consolidate multiple writes if possible. |
 | debug   |R/W| Library | integer | **Preferred** Get or set the tag debug level.   This duplicates the existing `plc_tag_set_debug_level()` function. |
 | debug_level   |R/W| Library | integer | **Deprecated** Get or set the tag debug level.   This duplicates the existing `plc_tag_set_debug_level()` function. |
+| elem_count | R | Tag | integer | Returns the size of the tag in number of elements if the tag is an array, one (1) otherwise. |
+| elem_size | R | Tag | integer | Returns the size in bytes of a single element of the tag (treating the tag as an array, perhaps of size 1). |
+| raw_tag_type_bytes | R | Tag | byte buffer | Copies the raw tag type information into the passed byte buffer.  Only for use with the new function `plc_tag_get_byte_array_attribute()` |
+| raw_tag_type_bytes.length | R | Tag | integer | Returns the size of the tag raw type information in bytes.  Use this to determine how big your buffer needs to be. |
+| read_cache_ms | R/W | Tag | integer | Get or set the amount of time to cache read results, in milliseconds. |
+| size | R | Tag | integer | Get the size in bytes used by the tag.  Duplicates the functionality of `plc_tag_get_size()` |
 | version_major | R | Library | integer | Get the major version of the library version.  E.g. if the library is version 2.1.5, the attribute will return 2. |
 | version_minor | R | Library | integer | Get the minor version of the library.   If the library is version 2.1.5, this will return 1. |
 | version_patch | R | Library | integer | Get the patch version of the library.   If the library is version 2.1.5, this will return 5. |
-| size | R | Tag | integer | Get the size in bytes used by the tag.  Duplicates the functionality of `plc_tag_get_size()` |
-| read_cache_ms | R/W | Tag | integer | Get or set the amount of time to cache read results, in milliseconds. |
-| elem_size | R | Tag | integer | Returns the size in bytes of a single element of the tag (treating the tag as an array, perhaps of size 1). |
-| elem_count | R | Tag | integer | Returns the size of the tag in number of elements if the tag is an array, one (1) otherwise. |
-| raw_tag_type_bytes | R | Tag | byte buffer | Copies the raw tag type information into the passed byte buffer.  Only for use with the new function `plc_tag_get_byte_array_attribute()` |
-| raw_tag_type_bytes.length | R | Tag | integer | Returns the size of the tag raw type information in bytes.  Use this to determine how big your buffer needs to be. |
 
 ## Debugging
 
