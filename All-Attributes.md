@@ -1,3 +1,4 @@
+- [All Attributes](#all-attributes)
 
 
 # All Attributes
@@ -34,7 +35,9 @@ Attributes that are deprecated are marked with strike through, ~~italics~~.  Use
 
 |   Name    | Cat. | Type | Prot. | Req | Scope | R/W | Description |
 | --------- | -------- | ---- | -------- | --- | ----- | --- | ----------- |
-| allow_packing | Perf | Int | EIP | Opt | Always | WO |  1 = (default) allow use of multi-request CIP command, 0 = use only one CIP request per packet. This is specific to individual PLC models.   Generally only Control Logix-class PLCs support it.  It is the default for those PLCs that support it as it greatly increases the performance of the communication channel to the PLC. |
+| allow_packing | Perf | Int | EIP | Opt | Always | WO |   |
+|  |  | 1 = (default) allow use of multi-request CIP command, 0 = use only one CIP request per packet. This is specific to individual PLC models.   Generally only Control Logix-class PLCs support it.  It is the default for those PLCs that support it as it greatly increases the performance of the communication channel to the PLC. |
+| allow_packing | Perf | Int | EIP | Opt | Always | WO |  1 = (default) allow use of multi-request CIP command, 0 = use only one CIP request per packet. This is specific to individual PLC models.   Generally only Control Logix-class PLCs support it.  It is the default for those PLCs that support it as it greatly increases the performance of the communication channel to the PLC. ||||||
 | allow_field_resize | Func | Int | All | Opt | Always | WO | When set allows the library to resize a tag's data buffer when a field within it changes size.  This is the case when a string is set to a different size than it was when first read.  When a resize happens, the buffer is split at the site of the field and the part before the field is not changed.  The part after the field does not have changed contents, but the location of that contents will shift.  Default is off (zero, 0) to keep existing behavior. |
 | auto_sync_read_ms | Func | Int | All | Opt | Always | WO | Use this attribute to automatically read data from the PLC on a set interval of milliseconds. This can be used in conjunction with the `PLCTAG_EVENT_READ_STARTED` and `PLCTAG_EVENT_READ_COMPLETED` events to respond to the data updates. |
 | auto_sync_write_ms |  Func | Int | All | Opt | Always | WO | Use this attribute to automatically write data to the PLC a set duration of milliseconds after setting its value. This can be used to lower the actual number of write operations by locally buffering local writes, and only writing to the PLC the most recent changes value(s) when the wait completes.  You can determine when a write starts and completes by catching the `PLCTAG_EVEN_WRITE_STARTED` and `PLCTAG_EVENT_WRITE_COMPLETED` events with a callback. |
