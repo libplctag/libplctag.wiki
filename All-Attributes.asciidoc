@@ -66,8 +66,8 @@ applied if it is missing.
 * Description - a description of what the attribute controls and valid
 values if valid.
 
-Attributes that are deprecated are marked with strike through,
-[line-through]#deprecated#. Use of these attributes is highly discouraged.
+Attributes that are deprecated are marked 
+#*deprecated*#. Use of these attributes is highly discouraged.
 Some have alternatives, others will be eventually eliminated. Removing
 an attribute is considered a breaking change of the API.
 
