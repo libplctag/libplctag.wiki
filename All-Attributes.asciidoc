@@ -38,7 +38,7 @@ as of the 2.6.3 release.
 The following is a key for the columns:
 
 * Name - the name of the attribute.
-* Cat. - the general category of control in which the attribute belongs.
+* Category - the general category of control in which the attribute belongs.
 ** *Form* - attributes that control the format or layout of specific
 data types.
 ** *Func* - attributes that control some aspect of the library’s
@@ -51,7 +51,7 @@ functions you use to access the attribute.
 ** *Int* - the attribute is an integer.
 ** *Str* - the attribute is a string.
 ** *Byte* - the attribute is a byte array.
-* Prot. - the protocol types for which this attribute is valid.
+* Protocol - the protocol types for which this attribute is valid.
 * Req - Whether the attribute is required or not.
 ** *Opt* - the attribute is optional. Generally a default value will be
 applied if it is missing.
@@ -73,7 +73,7 @@ an attribute is considered a breaking change of the API.
 
 [width="100%",options="header",]
 |===
-|Name |Cat. |Type |Prot. |Req |Scope |R/W
+|Name |Category |Type |Protocol |Req |Scope |R/W
 
 .2+|[[allow_packing]]allow_packing| Perf| Int| EIP| Opt| Always| WO
 
@@ -82,7 +82,9 @@ an attribute is considered a breaking change of the API.
 1 = (default) allow use of the multi-request CIP command. +
 0 = use only one CIP request per packet.
 
-.2+|[[allow_field_resize]]allow_field_resize |Func |Int |All |Opt |Always |WO
+.3+|[[allow_field_resize]]allow_field_resize |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*
+
+|Func |Int |All |Opt |Always |WO
 
 6+|When set allows
 the library to resize a tag’s data buffer when a field within it changes
@@ -95,16 +97,18 @@ contents will shift. +
 0 = Prevent functions like `+plc_tag_set_string()+` from changing the tag's buffer size. +
 1 = Allow data functions to change the tag's buffer size.
 
+.3+|[[auto_sync_read_ms]]auto_sync_read_ms |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*
 
-.2+|[[auto_sync_read_ms]]auto_sync_read_ms |Func |Int |All |Opt |Always |WO
+|Func |Int |All |Opt |Always |WO
 
 6+| Set the tag to automatically read data from the PLC at a set interval of
 milliseconds. This can be used in conjunction with the
 `+PLCTAG_EVENT_READ_STARTED+` and `+PLCTAG_EVENT_READ_COMPLETED+` events
 to respond to the data updates.
 
+.3+|[[auto_sync_write_ms]]auto_sync_write_ms |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*
 
-.2+|[[auto_sync_write_ms]]auto_sync_write_ms |Func |Int |All |Opt |Always |WO
+|Func |Int |All |Opt |Always |WO
 
 6+|Use this attribute
 to automatically write data to the PLC a set duration of milliseconds
@@ -115,11 +119,17 @@ can determine when a write starts and completes by catching the
 `+PLCTAG_EVEN_WRITE_STARTED+` and `+PLCTAG_EVENT_WRITE_COMPLETED+`
 events with a callback.
 
-.2+|[[cpu]]#*cpu*# |Func |Str |EIP |Req |Create |WO
+
+.3+|[[cpu]]#*cpu*# |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*
+
+|Func |Str |EIP |Req |Create |WO
 
 6+|#*Deprecated*# See the <<plc>> attribute for replacement. Determines the type of the PLC.
 
-.2+|[[debug]]debug |Misc |Int |All |Opt |Always |RW
+
+.3+|[[debug]]debug |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*
+
+|Misc |Int |All |Opt |Always |RW
 
 6+|An integer defining the current
 debugging level. Debug levels are: +
@@ -131,7 +141,9 @@ debugging level. Debug levels are: +
 `+PLCTAG_DEBUG_SPEW+` (5) - almost everything is logged. This will create tremendous amounts of logging output.  Every mutex lock and release... everything is logged.  You really do not want to use this.
 
 
-.2+|[[elem_count]]elem_count |Func |Int |All |Opt |Create |RW
+.3+|[[elem_count]]elem_count |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*
+
+|Func |Int |All |Opt |Create |RW
 
 6+| All tags are treated as
 arrays. Tags that are not arrays are considered to have a length of one
@@ -139,7 +151,10 @@ element. This attribute determines how many elements are in the tag.
 Defaults to one (1) if not found. Ignored for raw, tag listing and UDT
 decription tags.
 
-.2+|[[elem_size]]elem_size |Func |Int |All |Opt |Create |RW
+
+.3+|[[elem_size]]elem_size |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*
+
+|Func |Int |All |Opt |Create |RW
 
 6+| This attribute determines
 the size of a single element of the tag. Most PLC types do not require
@@ -149,7 +164,10 @@ or via other means, this attribute is ignored. This may be deprecated in
 the future. Ignored for most tag types including raw, tag listing and
 UDT description tag types.
 
-.2+|[[float32_byte_order]]float32_byte_order |Form |Str |All |Opt |Create |WO
+
+.3+|[[float32_byte_order]]float32_byte_order |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*
+
+|Form |Str |All |Opt |Create |WO
 
 6+|Sets the byte
 order for 32-bit floating point numbers. Defaults to `+3210+`, strict
@@ -157,7 +175,10 @@ big-endian, for Modbus. Allen-Bradley PLCs default to the PLC-native
 order, usually `+0123+`. Word swapping can be done using this. E.g. `+3201+` for word
 swapped little-endian.
 
-.2+|[[float64_byte_order]]float64_byte_order |Func |Str |All |Opt |Create |WO
+
+.3+|[[float64_byte_order]]float64_byte_order |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*
+
+|Form |Str |All |Opt |Create |WO
 
 6+|Sets the byte
 order for 64-bit floating point numbers. Defaults to `+76543210+`,
@@ -165,7 +186,10 @@ strict big-endian, for Modbus. Defaults to `+01234567+` for
 Allen-Bradley PLCs. Word swapping can be done using this. E.g.
 `+32017654+` for word swapped little-endian.
 
-.2+|[[gateway]]gateway |Func |Str |Modbus EIP |Req |Create |WO
+
+.3+|[[gateway]]gateway |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*
+
+|Func |Str |Modbus EIP |Req |Create |WO
 
 6+|This tells the library
 what host name or IP address to use for the PLC or the gateway to the
@@ -173,14 +197,19 @@ PLC in the case that the PLC is remote and bridging is used. Can have an
 optional port at the end, e.g. `+gateway=10.1.2.3:502+` where the
 `+:502+` part specifies the port.  The port defaults to `+44818+` for EIP/CIP PLCs and `+502+` for Modbus devices.
 
-.2+|[[int16_byte_order]]int16_byte_order |Form |Str |All |Opt |Create |WO
+.3+|[[int16_byte_order]]int16_byte_order |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*
+
+|Form |Str |All |Opt |Create |WO
 
 6+|Sets the byte order
 for 16-bit integers, both signed and unsigned. Allowable values include
 `+01+` (little-endian) and `+10+` (big-endian). Defaults to `+10+` for
 Modbus and `+01+` for Allen-Bradley.
 
-.2+|[[int32_byte_order]]int32_byte_order |Form |Str |All |Opt |Create |WO
+
+.3+|[[int32_byte_order]]int32_byte_order |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*
+
+|Form |Str |All |Opt |Create |WO
 
 6+|Sets the byte order
 for 32-bit integers, both signed and unsigned. Defaults to `+3210+`,
@@ -188,7 +217,10 @@ strict big-endian, for Modbus and `+0123+` for Allen-Bradley PLCs. Word
 swapped integers can be handled by changing the byte order. E.g.
 `+2301+` for word swapped little-endian.
 
-.2+|[[int64_byte_order]]int64_byte_order |Form |Str |All |Opt |Create |WO
+
+.3+|[[int64_byte_order]]int64_byte_order |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*
+
+|Form |Str |All |Opt |Create |WO
 
 6+|Sets the byte order
 for 32-bit integers, both signed and unsigned. Defaults to `+76543210+`,
@@ -196,14 +228,18 @@ strict big-endian, for Modbus and `+01234567+` for Allen-Bradley PLCs.
 Word swapping can be done using this. E.g. `+32017654+` for word swapped
 little-endian.
 
-.2+|[[max_requests_in_flight]]max_requests_in_flight |Perf |Int |Modbus |Opt |Create |WO
+
+.3+|[[max_requests_in_flight]]max_requests_in_flight |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*
+
+|Perf |Int |Modbus |Opt |Create |WO
 
 6+|The Modbus
 specification allows devices to queue up to 16 requests at once.  Note that few devices actually provide such large buffers internally. Devices may drop requests if the interal buffer is too small without warning.  Use this with caution.
 
 
+.3+|[[name]]name |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*
 
-.2+|[[name]]name |Func |Str |Modbus EIP |Opt |Create |WO
+|Func |Str |Modbus EIP |Opt |Create |WO
 
 6+|This is the full name and path of the tag data you want to access. +
  +
@@ -233,8 +269,9 @@ must be greater than or equal to zero and less than or equal to 65535. +
 Modbus examples: `+co21+` - coil 21, `+di22+` - discrete input 22, `+hr66+` - holding register 66, `+ir64000+` - input register 64000.
 
 
+.3+|[[plc]]plc |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*
 
-.2+|[[plc]]plc |Func |Str |Modbus EIP |Opt |Create |WO
+|Func |Str |Modbus EIP |Opt |Create |WO
 
 6+| Not required for Modbus devices. Required for all CIP devices. Determines the type of PLC.  PLC types are: +
  +
@@ -262,7 +299,9 @@ micrologix - *preferred* Tell the library that this tag is in a Micrologix PLC. 
 omron-njnx - *preferred* Tell the library that this tag is in an Omron NJ/NX PLC.
 
 
-.2+|[[path]]path |Func |Str |EIP |Opt |Create |WO
+.3+|[[path]]path |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*
+
+|Func |Str |EIP |Opt |Create |WO
 
 6+|This attribute is *required* for ControlLogix tags and for tags using a DH+ protocol
 bridge (i.e. a DHRIO module) to get to a PLC/5, SLC 500, or MicroLogix
@@ -275,13 +314,16 @@ value between 0 and 255. Servers may support more than one unit or may
 bridge to other units. Example: `+path=4+` for accessing device unit ID 4.
 
 
-.2+|[[read_cache_ms]]read_cache_ms |Perf |Int |All |Opt |Create |WO
+.3+|[[read_cache_ms]]read_cache_ms |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*
+
+|Perf |Int |All |Opt |Create |WO
 
 6+|Use this attribute to cause the tag read operations to cache data the requested number of milliseconds. This can be used to lower the actual number of requests against the PLC. Example read_cache_ms=100 will result in read operations no more often than once every 100 milliseconds, regardless of how often `+plc_tag_read()+` is called. Use this to rate limit the requests against the PLC.
 
 
+.3+|[[str_count_word_bytes]]str_count_word_bytes |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*
 
-.2+|[[str_count_word_bytes]]str_count_word_bytes |Form |Int |All |Opt |Create |WO
+|Form |Int |All |Opt |Create |WO
 
 6+|Defines the word
 size for counted strings. Defaults are set per PLC type. AB Logix PLCs
@@ -289,14 +331,19 @@ default to 4. AB PCCC PLCs default to 2. Must be used with
 *_str_is_counted_*.
 
 
-.2+|[[str_is_byte_swapped]]str_is_byte_swapped |Form |Int |All |Opt |Create |WO
+.3+|[[str_is_byte_swapped]]str_is_byte_swapped |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*
+
+|Form |Int |All |Opt |Create |WO
 
 6+|A boolean (1 for
 true, 0 for false) determining whether character bytes are swapped
 within 16-bit words. Defaults are set per PLC type. AB Logix PLCs
 default to 0 (false) and some PCCC PLCs default to 1 (true).
 
-.2+|[[str_is_counted]]str_is_counted |Form |Int |All |Opt |Create |WO
+
+.3+|[[str_is_counted]]str_is_counted |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*
+
+|Form |Int |All |Opt |Create |WO
 
 6+|A boolean (1 for true,
 0 for false) determining whether strings have a count word or not.
@@ -304,7 +351,9 @@ Defaults are set per PLC type. AB PLCs default to 1 (true). If set true,
 must be used with *_str_count_word_bytes_*.
 
 
-.2+|[[str_is_fixed_length]]str_is_fixed_length |Form |Int |All |Opt |Create |WO
+.3+|[[str_is_fixed_length]]str_is_fixed_length |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*
+
+|Form |Int |All |Opt |Create |WO
 
 6+|A boolean (1 for
 true, 0 for false) determining whether strings have a fixed length that
@@ -313,20 +362,28 @@ they occupy. Defaults are set per PLC and tag type. AB defaults to 1
 is an exception as the tag names are counted, but not fixed length.
 
 
-.2+|[[str_is_zero_terminated]]str_is_zero_terminated |Form |Int |All |Opt |Create |WO
+.3+|[[str_is_zero_terminated]]str_is_zero_terminated |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*
+
+|Form |Int |All |Opt |Create |WO
 
 6+|A boolean (1
 for true, 0 for false) determining whether strings are zero-terminated
 as is done in C. Defaults are set per PLC type. AB defaults to 0
 (false).
 
-.2+|[[str_max_capacity]]str_max_capacity |Form |Int |All |Opt |Create |WO
+
+.3+|[[str_max_capacity]]str_max_capacity |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*
+
+|Form |Int |All |Opt |Create |WO
 
 6+|A positive integer
 value determining the maximum number of character bytes in a string.
 Defaults are set per PLC type. AB Logix and PCCC PLCs default to 82.
 
-.2+|[[str_pad_bytes]]str_pad_bytes |Form |Int |All |Opt |Create |WO
+
+.3+|[[str_pad_bytes]]str_pad_bytes |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*
+
+|Form |Int |All |Opt |Create |WO
 
 6+|A positive integer
 value determining the total number of padding bytes at the end of a
@@ -334,7 +391,9 @@ string. Defaults are set per PLC type. AB Logix PLCs default to 2. AB
 PCCC PLCs default to 0.
 
 
-.2+|[[str_total_length]]str_total_length |Form |Int |All |Opt |Create |WO
+.3+|[[str_total_length]]str_total_length |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*
+
+|Form |Int |All |Opt |Create |WO
 
 6+|A positive integer
 value determining the total number of bytes used in the tag buffer by a
@@ -342,8 +401,9 @@ string. Must be used with *_str_is_fixed_length_*. Defaults are set per
 PLC type. AB Logix PLCs default to 88. AB PCCC PLCs default to 84.
 
 
+.3+|[[use_connected_msg]]use_connected_msg |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*
 
-.2+|[[use_connected_msg]]use_connected_msg |Perf |Int |EIP |Opt |Always |WO
+|Perf |Int |EIP |Opt |Always |WO
 
 6+|1 = use CIP
 connection, 0 = use UCMM. Controls whether to use connected or
