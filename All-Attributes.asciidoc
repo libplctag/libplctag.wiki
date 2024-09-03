@@ -3,7 +3,7 @@
 This document describes all attributes that can be used with libplctag
 as of the 2.6.3 release.
 
-=== Index
+== Index
 
 * <<allow_packing>>
 * <<allow_field_resize>>
@@ -33,7 +33,7 @@ as of the 2.6.3 release.
 * <<str_total_length>>
 * <<use_connected_msg>>
 
-=== Attribute Descriptions
+== Attribute Descriptions
 
 The following is a key for the columns:
 
@@ -66,7 +66,7 @@ applied if it is missing.
 * Description - a description of what the attribute controls and valid
 values if valid.
 
-Attributes that are deprecated are marked 
+Attributes that are deprecated are marked
 #*deprecated*#. Use of these attributes is highly discouraged.
 Some have alternatives, others will be eventually eliminated. Removing
 an attribute is considered a breaking change of the API.
@@ -115,9 +115,9 @@ can determine when a write starts and completes by catching the
 `+PLCTAG_EVEN_WRITE_STARTED+` and `+PLCTAG_EVENT_WRITE_COMPLETED+`
 events with a callback.
 
-.2+|[[cpu]][line-through]#cpu# |Func |Str |EIP |Req |Create |WO
+.2+|[[cpu]]#*cpu*# |Func |Str |EIP |Req |Create |WO
 
-6+|See the <<plc>> attribute for replacement. Determines the type of the PLC.
+6+|*Deprecated* See the <<plc>> attribute for replacement. Determines the type of the PLC.
 
 .2+|[[debug]]debug |Misc |Int |All |Opt |Always |RW
 
@@ -239,26 +239,26 @@ Modbus examples: `+co21+` - coil 21, `+di22+` - discrete input 22, `+hr66+` - ho
 6+| Not required for Modbus devices. Required for all CIP devices. Determines the type of PLC.  PLC types are: +
  +
 controllogix - *preferred* Tell the library that this tag is in a Control Logix-class PLC. +
-[line-through]#lgx# _deprecated_ synonym for `+controllogix+`. +
-logix - _deprecated_ synonym for `+controllogix+`. +
-[line-through]#contrologix# - _deprecated_ synonym for `+controllogix+`. +
+#*lgx*# *Deprecated* synonym for `+controllogix+`. +
+logix - *Deprecated* synonym for `+controllogix+`. +
+#*contrologix*# - *Deprecated* synonym for `+controllogix+`. +
 compactlogix - For a CompatcLogix PLC. +
-clgx - _deprecated_ synonym for `+controllogix+`. +
+#*clgx*# - *Deprecated* synonym for `+controllogix+`. +
 plc5 - *preferred* Tell the library that this tag is in a PLC/5 PLC. +
-[line-through]#plc# - _deprecated_ synonym for `+plc5+`. +
+#*plc*# - *Deprecated* synonym for `+plc5+`. +
 slc500 - *preferred* Tell the library that this tag is ina SLC 500 PLC. +
-[line-through]#slc# - _deprecated_ synonym for `+slc500+`. +
+#*slc*# - *Deprecated* synonym for `+slc500+`. +
 logixpccc - *preferred* Tell the library that this tag is in a Control Logix-class PLC using the PCCC protocol with tags mapped to PCCC data files. +
-[line-through]#lgxpccc# - _deprecated_ synonym for `+lgxpccc+`. +
-[line-through]#lgxplc5# _deprecated_ synonym for `+lgxpccc+`. +
-[line-through]#lgx-pccc# - _deprecated_ synonym for `+lgxpccc+`. +
-[line-through]#logix-pccc# - _deprecated_ synonym for `+lgxpccc+`. +
-[line-through]#lgx-plc5# - _deprecated_ synonym for `+lgxpccc+`. +
+#*lgxpccc*# - *Deprecated* synonym for `+lgxpccc+`. +
+#*lgxplc5*# *Deprecated* synonym for `+lgxpccc+`. +
+#*lgx-pccc*# - *Deprecated* synonym for `+lgxpccc+`. +
+#*logix-pccc*# - *Deprecated* synonym for `+lgxpccc+`. +
+#*lgx-plc5*# - *Deprecated* synonym for `+lgxpccc+`. +
 micro800 - *preferred* Tell the library that this tag is in a Micro800-class PLC. +
-[line-through]#micrologix800# - _deprecated_ synonym for `+micrologix800+`. +
-[line-through]#mlgx800# - _deprecated_ synonym for `+micrologix800+`. +
+#micrologix800# - *Deprecated* synonym for `+micrologix800+`. +
+#*mlgx800*# - *Deprecated* synonym for `+micrologix800+`. +
 micrologix - *preferred* Tell the library that this tag is in a Micrologix PLC. +
-[line-through]#mlgx# - _deprecated_ synonym for `+micrologix+`. +
+#*mlgx*# - *Deprecated* synonym for `+micrologix+`. +
 omron-njnx - *preferred* Tell the library that this tag is in an Omron NJ/NX PLC.
 
 
