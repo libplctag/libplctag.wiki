@@ -10,6 +10,7 @@ as of the 2.6.3 release.
 * <<auto_sync_read_ms>>
 * <<auto_sync_write_ms>>
 * <<connection_status>>
+* <<connection_inactivity_timeout_ms>>
 * <<debug>>
 * <<elem_count>>
 * <<elem_size>>
@@ -134,6 +135,20 @@ events with a callback.
 `+PLCTAG_CONN_STATUS_WAIT+` (4) - waiting to reconnect/retry after disconnect or error. +
  +
 Use `+plc_tag_get_int_attribute(tag, "connection_status", default)+` to query this attribute.
+
+
+.3+|[[connection_inactivity_timeout_ms]]connection_inactivity_timeout_ms |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*
+
+|Misc |Int |All |Opt |Always |RW
+
+6+|The number of milliseconds before an idle connection is automatically disconnected. This attribute can be set during tag creation or at runtime using `+plc_tag_set_int_attribute()+`. +
+ +
+Protocol-specific valid ranges and defaults: +
+AB EIP sessions: 1-31000 ms (default 31000) +
+Omron EIP connections: 1-31000 ms (default 31000) +
+Modbus TCP: 1-30000 ms (default 30000) +
+ +
+Values outside the valid range will be clamped to the nearest boundary and a warning will be logged.
 
 
 .3+|[[cpu]]#*cpu*# |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*
