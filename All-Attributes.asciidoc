@@ -9,6 +9,7 @@ as of the 2.6.3 release.
 * <<allow_field_resize>>
 * <<auto_sync_read_ms>>
 * <<auto_sync_write_ms>>
+* <<connection_status>>
 * <<debug>>
 * <<elem_count>>
 * <<elem_size>>
@@ -118,6 +119,21 @@ the PLC the most recent changes value(s) when the wait completes. You
 can determine when a write starts and completes by catching the
 `+PLCTAG_EVEN_WRITE_STARTED+` and `+PLCTAG_EVENT_WRITE_COMPLETED+`
 events with a callback.
+
+
+.3+|[[connection_status]]connection_status |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*
+
+|Misc |Int |All |Opt |Always |RO
+
+6+|Returns the current connection status of the PLC session/connection. This is a read-only attribute that can be queried at any time after tag creation. The status values are: +
+ +
+`+PLCTAG_CONN_STATUS_UP+` (0) - connected and ready for communication. +
+`+PLCTAG_CONN_STATUS_DOWN+` (1) - not connected. +
+`+PLCTAG_CONN_STATUS_DISCONNECTING+` (2) - disconnection in progress. +
+`+PLCTAG_CONN_STATUS_CONNECTING+` (3) - connection in progress. +
+`+PLCTAG_CONN_STATUS_WAIT+` (4) - waiting to reconnect/retry after disconnect or error. +
+ +
+Use `+plc_tag_get_int_attribute(tag, "connection_status", default)+` to query this attribute.
 
 
 .3+|[[cpu]]#*cpu*# |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*

@@ -1,4 +1,4 @@
-- [C API Documentation (2.6.0 API)](#c-api-documentation-260-api)
+- [C API Documentation (2.6.14 API)](#c-api-documentation-2614-api)
 	- [Tag Model](#tag-model)
 	- [Status Codes](#status-codes)
 		- [Printing Status Codes](#printing-status-codes)
@@ -40,7 +40,7 @@
 		- [Tag Internal Attribute Functions](#tag-internal-attribute-functions)
 	- [Debugging](#debugging)
 
-# C API Documentation (2.6.0 API)
+# C API Documentation (2.6.14 API)
 
 This page describes the C API.  Please see the examples directory in the source for code.
 
@@ -732,3 +732,141 @@ There are several levels of debugging possible:
 - **PLCTAG_DEBUG_INFO** (3) - outputs diagnostic information about the internal calls within the library.   Includes some packet dumps.
 - **PLCTAG_DEBUG_DETAIL** (4) - outputs detailed diagnostic information about the code executing within the library including packet dumps.
 - **PLCTAG_DEBUG_SPEW** (5) - outputs extremely detailed information.   Do not use this unless you are trying to debug detailed information about every mutex lock and release.   Will output many lines of output per millisecond.  You have been warned!
+
+### Setting Global Debug Level
+
+```c
+void plc_tag_set_debug_level(int debug_level);
+```
+
+Sets the global debug level for the entire library. This affects all tags and internal library operations.
+
+**Args:**
+
+- `debug_level` - One of the debug level constants above (0-5).
+
+### Getting Global Debug Level
+
+```c
+int plc_tag_get_debug_level(void);
+```
+
+Returns the current global debug level.
+
+**Returns:** Current global debug level (0-5).
+
+### Module-Specific Debug Control (Experimental)
+
+The library also supports setting debug levels for individual modules. This allows for fine-grained control over which subsystems produce debug output.
+
+#### Available Debug Modules
+
+The following module names can be used with the module-specific debug functions (names are case-insensitive):
+
+- `LIB` - Main library initialization and control
+- `INIT` - Library initialization
+- `VERSION` - Version checking
+- `UTILS` - Utility functions
+- `AB_SESSION` - Allen-Bradley session management
+- `AB_PCCC` - Allen-Bradley PCCC protocol
+- `AB_CIP` - Allen-Bradley CIP protocol
+- `AB_COMMON` - Allen-Bradley common functions
+- `AB_EIP_CIP` - Allen-Bradley EIP/CIP protocol
+- `AB_EIP_CIP_SPECIAL` - Allen-Bradley special CIP handling
+- `AB_EIP_LGX_PCCC` - Allen-Bradley Logix PCCC over EIP
+- `AB_EIP_PLC5_PCCC` - Allen-Bradley PLC/5 PCCC over EIP
+- `AB_EIP_PLC5_DHP` - Allen-Bradley PLC/5 DHP bridging
+- `AB_EIP_SLC_PCCC` - Allen-Bradley SLC PCCC over EIP
+- `AB_EIP_SLC_DHP` - Allen-Bradley SLC DHP bridging
+- `AB_ERROR` - Allen-Bradley error handling
+- `OMRON_CONN` - Omron connection management
+- `OMRON_CIP` - Omron CIP protocol
+- `OMRON_COMMON` - Omron common functions
+- `OMRON_STANDARD_TAG` - Omron standard tag handling
+- `OMRON_RAW_TAG` - Omron raw tag handling
+- `MODBUS` - Modbus protocol
+- `SYSTEM` - System-level operations
+- `PLATFORM` - Platform-specific operations
+
+#### Setting Module Debug Level
+
+```c
+int plc_tag_set_debug_module_level(const char *module_name, int debug_level);
+```
+
+Sets the debug level for a specific module. This allows fine-grained control over which parts of the library produce debug output.
+
+**Args:**
+
+- `module_name` - Case-insensitive module name string (e.g., "AB_SESSION", "MODBUS").
+- `debug_level` - Debug level (0-5).
+
+**Returns:** `PLCTAG_STATUS_OK` on success, `PLCTAG_ERR_NOT_FOUND` if module name is not recognized.
+
+**Note:** This is an experimental API function.
+
+#### Getting Module Debug Level
+
+```c
+int plc_tag_get_debug_module_level(const char *module_name);
+```
+
+Gets the current debug level for a specific module.
+
+**Args:**
+
+- `module_name` - Case-insensitive module name string.
+
+**Returns:** Current debug level for the module (0-5), or `PLCTAG_ERR_NOT_FOUND` if module name is not recognized.
+
+**Note:** This is an experimental API function.
+
+#### Converting Module Names to IDs
+
+```c
+uint64_t plc_tag_debug_module_id(const char *module_name);
+```
+
+Converts a module name string to its corresponding module ID bitmask. This is primarily useful for internal operations or advanced debugging scenarios.
+
+**Args:**
+
+- `module_name` - Case-insensitive module name string.
+
+**Returns:** 64-bit module ID bitmask, or 0 if module name is not recognized.
+
+**Note:** This is an experimental API function.
+
+#### Converting Debug Level Names to IDs
+
+```c
+int plc_tag_debug_level_id(const char *level_name);
+```
+
+Converts a debug level name string to its corresponding debug level ID. Level names can be prefixed with "DEBUG_" or used without it (e.g., "ERROR", "DETAIL", "SPEW", or "DEBUG_ERROR", "DEBUG_DETAIL", "DEBUG_SPEW").
+
+**Args:**
+
+- `level_name` - Case-insensitive debug level name string.
+
+**Returns:** Corresponding debug level ID (0-5), or -1 if level name is not recognized.
+
+**Note:** This is an experimental API function.
+
+### Connection Status
+
+You can query the connection status of a tag using the `connection_status` attribute with `plc_tag_get_int_attribute()`:
+
+```c
+int status = plc_tag_get_int_attribute(tag, "connection_status", PLCTAG_CONN_STATUS_DOWN);
+```
+
+The returned value will be one of:
+
+- `PLCTAG_CONN_STATUS_UP` (0) - Connected and ready for communication
+- `PLCTAG_CONN_STATUS_DOWN` (1) - Not connected
+- `PLCTAG_CONN_STATUS_DISCONNECTING` (2) - Disconnection in progress
+- `PLCTAG_CONN_STATUS_CONNECTING` (3) - Connection in progress
+- `PLCTAG_CONN_STATUS_WAIT` (4) - Waiting to reconnect or retry after disconnect/error
+
+This attribute is read-only and can be queried at any time after tag creation. It is useful for determining the current state of the connection to the PLC and can be used in conjunction with callbacks to monitor connection lifecycle events.
