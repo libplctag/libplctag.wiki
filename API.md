@@ -867,6 +867,7 @@ The returned value will be one of:
 - `PLCTAG_CONN_STATUS_DOWN` (1) - Not connected
 - `PLCTAG_CONN_STATUS_DISCONNECTING` (2) - Disconnection in progress
 - `PLCTAG_CONN_STATUS_CONNECTING` (3) - Connection in progress
-- `PLCTAG_CONN_STATUS_WAIT` (4) - Waiting to reconnect or retry after disconnect/error
+- `PLCTAG_CONN_STATUS_IDLE_WAIT` (4) - Waiting to reconnect after disconnect
+- `PLCTAG_CONN_STATUS_ERR_WAIT` (5) - Waiting to retry after error
 
 This attribute is read-only and can be queried at any time after tag creation. It is useful for determining the current state of the connection to the PLC and can be used in conjunction with callbacks to monitor connection lifecycle events.

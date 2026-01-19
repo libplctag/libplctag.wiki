@@ -132,7 +132,8 @@ events with a callback.
 `+PLCTAG_CONN_STATUS_DOWN+` (1) - not connected. +
 `+PLCTAG_CONN_STATUS_DISCONNECTING+` (2) - disconnection in progress. +
 `+PLCTAG_CONN_STATUS_CONNECTING+` (3) - connection in progress. +
-`+PLCTAG_CONN_STATUS_WAIT+` (4) - waiting to reconnect/retry after disconnect or error. +
+`+PLCTAG_CONN_STATUS_IDLE_WAIT+` (4) - waiting to reconnect after idle disconnect. +
+`+PLCTAG_CONN_STATUS_ERR_WAIT+` (5) - waiting to retry after error. +
  +
 Use `+plc_tag_get_int_attribute(tag, "connection_status", default)+` to query this attribute.
 
