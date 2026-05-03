@@ -763,95 +763,91 @@ The library also supports setting debug levels for individual modules. This allo
 
 The following module names can be used with the module-specific debug functions (names are case-insensitive):
 
-- `LIB` - Main library initialization and control
-- `INIT` - Library initialization
-- `VERSION` - Version checking
-- `UTILS` - Utility functions
-- `AB_SESSION` - Allen-Bradley session management
-- `AB_PCCC` - Allen-Bradley PCCC protocol
-- `AB_CIP` - Allen-Bradley CIP protocol
-- `AB_COMMON` - Allen-Bradley common functions
-- `AB_EIP_CIP` - Allen-Bradley EIP/CIP protocol
-- `AB_EIP_CIP_SPECIAL` - Allen-Bradley special CIP handling
-- `AB_EIP_LGX_PCCC` - Allen-Bradley Logix PCCC over EIP
-- `AB_EIP_PLC5_PCCC` - Allen-Bradley PLC/5 PCCC over EIP
-- `AB_EIP_PLC5_DHP` - Allen-Bradley PLC/5 DHP bridging
-- `AB_EIP_SLC_PCCC` - Allen-Bradley SLC PCCC over EIP
-- `AB_EIP_SLC_DHP` - Allen-Bradley SLC DHP bridging
-- `AB_ERROR` - Allen-Bradley error handling
-- `OMRON_CONN` - Omron connection management
-- `OMRON_CIP` - Omron CIP protocol
-- `OMRON_COMMON` - Omron common functions
-- `OMRON_STANDARD_TAG` - Omron standard tag handling
-- `OMRON_RAW_TAG` - Omron raw tag handling
-- `MODBUS` - Modbus protocol
-- `SYSTEM` - System-level operations
-- `PLATFORM` - Platform-specific operations
+typedef enum {
+    PLCTAG_MODULE_LIB = 0,
+    PLCTAG_MODULE_INIT = 1,
+    PLCTAG_MODULE_VERSION = 2,
+    PLCTAG_MODULE_UTILS = 3,
+    PLCTAG_MODULE_AB_SESSION = 4,
+    PLCTAG_MODULE_AB_PCCC = 5,
+    PLCTAG_MODULE_AB_CIP = 6,
+    PLCTAG_MODULE_AB_COMMON = 7,
+    PLCTAG_MODULE_AB_EIP_CIP = 8,
+    PLCTAG_MODULE_AB_EIP_CIP_SPECIAL = 9,
+    PLCTAG_MODULE_AB_EIP_LGX_PCCC = 10,
+    PLCTAG_MODULE_AB_EIP_PLC5_PCCC = 11,
+    PLCTAG_MODULE_AB_EIP_PLC5_DHP = 12,
+    PLCTAG_MODULE_AB_EIP_SLC_PCCC = 13,
+    PLCTAG_MODULE_AB_EIP_SLC_DHP = 14,
+    PLCTAG_MODULE_AB_ERROR = 15,
+    PLCTAG_MODULE_OMRON_CONN = 16,
+    PLCTAG_MODULE_OMRON_CIP = 17,
+    PLCTAG_MODULE_OMRON_COMMON = 18,
+    PLCTAG_MODULE_OMRON_STANDARD_TAG = 19,
+    PLCTAG_MODULE_OMRON_RAW_TAG = 20,
+    PLCTAG_MODULE_MODBUS = 21,
+    PLCTAG_MODULE_SYSTEM = 22,
+    PLCTAG_MODULE_PLATFORM = 23
+} plctag_debug_module_t;
+
+- `PLCTAG_MODULE_LIB` - Main library initialization and control
+- `PLCTAG_MODULE_INIT` - Library initialization
+- `PLCTAG_MODULE_VERSION` - Version checking
+- `PLCTAG_MODULE_UTILS` - Utility functions
+- `PLCTAG_MODULE_AB_SESSION` - Allen-Bradley session management
+- `PLCTAG_MODULE_AB_PCCC` - Allen-Bradley PCCC protocol
+- `PLCTAG_MODULE_AB_CIP` - Allen-Bradley CIP protocol
+- `PLCTAG_MODULE_AB_COMMON` - Allen-Bradley common functions
+- `PLCTAG_MODULE_AB_EIP_CIP` - Allen-Bradley EIP/CIP protocol
+- `PLCTAG_MODULE_AB_EIP_CIP_SPECIAL` - Allen-Bradley special CIP handling
+- `PLCTAG_MODULE_AB_EIP_LGX_PCCC` - Allen-Bradley Logix PCCC over EIP
+- `PLCTAG_MODULE_AB_EIP_PLC5_PCCC` - Allen-Bradley PLC/5 PCCC over EIP
+- `PLCTAG_MODULE_AB_EIP_PLC5_DHP` - Allen-Bradley PLC/5 DHP bridging
+- `PLCTAG_MODULE_AB_EIP_SLC_PCCC` - Allen-Bradley SLC PCCC over EIP
+- `PLCTAG_MODULE_AB_EIP_SLC_DHP` - Allen-Bradley SLC DHP bridging
+- `PLCTAG_MODULE_AB_ERROR` - Allen-Bradley error handling
+- `PLCTAG_MODULE_OMRON_CONN` - Omron connection management
+- `PLCTAG_MODULE_OMRON_CIP` - Omron CIP protocol
+- `PLCTAG_MODULE_OMRON_COMMON` - Omron common functions
+- `PLCTAG_MODULE_OMRON_STANDARD_TAG` - Omron standard tag handling
+- `PLCTAG_MODULE_OMRON_RAW_TAG` - Omron raw tag handling
+- `PLCTAG_MODULE_MODBUS` - Modbus protocol
+- `PLCTAG_MODULE_SYSTEM` - System-level operations
+- `PLCTAG_MODULE_PLATFORM` - Platform-specific operations
 
 #### Setting Module Debug Level
 
 ```c
-int plc_tag_set_debug_module_level(const char *module_name, int debug_level);
+int plc_tag_set_debug_module_level(plctag_debug_module_t module_id, int debug_level);
 ```
 
 Sets the debug level for a specific module. This allows fine-grained control over which parts of the library produce debug output.
 
 **Args:**
 
-- `module_name` - Case-insensitive module name string (e.g., "AB_SESSION", "MODBUS").
-- `debug_level` - Debug level (0-5).
+- `module_id` - Module ID, `PLCTAG_MODULE_MODBUS` etc.
+- `debug_level` - Debug level (0-5 or named constants).
 
-**Returns:** `PLCTAG_STATUS_OK` on success, `PLCTAG_ERR_NOT_FOUND` if module name is not recognized.
+**Returns:** `PLCTAG_STATUS_OK` on success, `PLCTAG_ERR_NOT_FOUND` if module ID is not recognized.
 
 **Note:** This is an experimental API function.
 
 #### Getting Module Debug Level
 
 ```c
-int plc_tag_get_debug_module_level(const char *module_name);
+int plc_tag_get_debug_module_level(plctag_debug_module_t module_id);
 ```
 
 Gets the current debug level for a specific module.
 
 **Args:**
 
-- `module_name` - Case-insensitive module name string.
+- `module_id` - Module ID.
 
 **Returns:** Current debug level for the module (0-5), or `PLCTAG_ERR_NOT_FOUND` if module name is not recognized.
 
 **Note:** This is an experimental API function.
 
-#### Converting Module Names to IDs
-
-```c
-uint64_t plc_tag_debug_module_id(const char *module_name);
-```
-
-Converts a module name string to its corresponding module ID bitmask. This is primarily useful for internal operations or advanced debugging scenarios.
-
-**Args:**
-
-- `module_name` - Case-insensitive module name string.
-
-**Returns:** 64-bit module ID bitmask, or 0 if module name is not recognized.
-
-**Note:** This is an experimental API function.
-
-#### Converting Debug Level Names to IDs
-
-```c
-int plc_tag_debug_level_id(const char *level_name);
-```
-
-Converts a debug level name string to its corresponding debug level ID. Level names can be prefixed with "DEBUG_" or used without it (e.g., "ERROR", "DETAIL", "SPEW", or "DEBUG_ERROR", "DEBUG_DETAIL", "DEBUG_SPEW").
-
-**Args:**
-
-- `level_name` - Case-insensitive debug level name string.
-
-**Returns:** Corresponding debug level ID (0-5), or -1 if level name is not recognized.
-
-**Note:** This is an experimental API function.
 
 ### Connection Status
 
