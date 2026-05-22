@@ -8,6 +8,7 @@ Useful pages:
 
 - [API](https://github.com/libplctag/libplctag/wiki/API)
 - [Tag string attributes](https://github.com/libplctag/libplctag/wiki/Tag-String-Attributes)
+- [Special Tags (@connection, @tags, @raw, @udt)](https://github.com/libplctag/libplctag/wiki/Special-Tags)
 - [History](https://github.com/libplctag/libplctag/wiki/History)
 - [C#/.Net wrapper](https://github.com/libplctag/libplctag.NET)
 - [Java wrapper](https://github.com/libplctag/libplctag4j)

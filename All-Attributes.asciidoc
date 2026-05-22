@@ -1,7 +1,7 @@
 == All Attributes
 
 This document describes all attributes that can be used with libplctag
-as of the 2.6.14 release.
+as of the 2.7.0 release.
 
 == Index
 
@@ -20,6 +20,7 @@ as of the 2.6.14 release.
 * <<int16_byte_order>>
 * <<int32_byte_order>>
 * <<int64_byte_order>>
+* <<io_events>>
 * <<max_requests_in_flight>>
 * <<name>>
 * <<plc>>
@@ -259,6 +260,13 @@ for 32-bit integers, both signed and unsigned. Defaults to `+76543210+`,
 strict big-endian, for Modbus and `+01234567+` for Allen-Bradley PLCs.
 Word swapping can be done using this. E.g. `+32017654+` for word swapped
 little-endian.
+
+
+.3+|[[io_events]]io_events |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*
+
+|Misc |Int |All |Opt |Create |WO
+
+6+|Controls whether an `+@connection+` tag fires `+PLCTAG_EVENT_READ_STARTED+`, `+PLCTAG_EVENT_READ_COMPLETED+`, `+PLCTAG_EVENT_WRITE_STARTED+`, and `+PLCTAG_EVENT_WRITE_COMPLETED+` callback events when any data tag on the same session performs an IO operation. Set to `+0+` to suppress these events. Defaults to `+1+` (enabled). Only meaningful on `+@connection+` tags.
 
 
 .3+|[[max_requests_in_flight]]max_requests_in_flight |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*

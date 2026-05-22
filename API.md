@@ -1,11 +1,13 @@
-- [C API Documentation (2.6.14 API)](#c-api-documentation-2614-api)
+- [C API Documentation (2.7.0 API)](#c-api-documentation-2614-api)
 	- [Tag Model](#tag-model)
 	- [Status Codes](#status-codes)
 		- [Printing Status Codes](#printing-status-codes)
 	- [Versions and Checking Library Compatibility](#versions-and-checking-library-compatibility)
+	- [Experimental API](#experimental-api)
 	- [Tag Life Cycle](#tag-life-cycle)
 		- [Creating a Tag Handle](#creating-a-tag-handle)
 			- [Example](#example)
+		- [Creating a Tag from an Existing Tag](#creating-a-tag-from-an-existing-tag)
 		- [Destroying a Tag](#destroying-a-tag)
 		- [Shutting Down the Library](#shutting-down-the-library)
 	- [Callbacks](#callbacks)
@@ -38,9 +40,10 @@
 			- [Reading Raw Bytes](#reading-raw-bytes)
 			- [Writing Raw Bytes](#writing-raw-bytes)
 		- [Tag Internal Attribute Functions](#tag-internal-attribute-functions)
+			- [Connection Status](#connection-status)
 	- [Debugging](#debugging)
 
-# C API Documentation (2.6.14 API)
+# C API Documentation (2.7.0 API)
 
 This page describes the C API.  Please see the examples directory in the source for code.
 
@@ -68,7 +71,7 @@ The lowest level of access to a tag is via the `plc_tag_read()` and `plc_tag_wri
 
 ## Status Codes
 
-Most functions return a status code.   It will be one of the following (the numeric value is given in parentheses):
+Most functions return a status code.  The type of the status code is `plctag_error_code_t`.  It will be one of the following (the numeric value is given in parentheses):
 
 - PLCTAG_STATUS_PENDING (1) - Operation in progress. Not an error.
 - PLCTAG_STATUS_OK (0) - No error.  The operation was successful or the state of the tag is good.
@@ -152,6 +155,12 @@ int plc_tag_check_lib_version(int req_major, int req_minor, int req_patch);
 
 It is strongly recommended that you start off your programs or wrappers with a call to `plc_tag_check_lib_version()` if you use dynamic linking to get the C library!
 
+## Experimental API
+
+Some functions are marked with the `LIBPLCTAG_EXPERIMENTAL` attribute in the header.  On GCC and Clang this expands to a `__attribute__((deprecated(...)))` annotation; on MSVC it expands to `__declspec(deprecated(...))`.  On unknown compilers the attribute expands to nothing.
+
+A function marked `LIBPLCTAG_EXPERIMENTAL` will generate a compiler deprecation warning when called.  It is available for use but its signature or behavior may change between releases without a major version bump.  Do not rely on it for production code unless you are prepared to update call sites on upgrade.
+
 ## Tag Life Cycle
 
 ### Creating a Tag Handle
@@ -184,6 +193,30 @@ The _attrib_str_ argument depends on the protocol type.  The caller is responsib
 ```c
 int32_t tag = plc_tag_create("protocol=ab_eip&gateway=192.168.1.42&path=1,0&cpu=LGX&elem_count=10&name=myDINTArray[0]", 1000);
 ```
+
+### Creating a Tag from an Existing Tag
+
+When you already have a tag handle open to a device, you can create additional tags against the same device and protocol without repeating all the connection attributes.  The new tag inherits the protocol and device connection from the source tag.
+
+```c
+int32_t plc_tag_create_from_tag(int32_t src_tag_id, const char *attrib_str,
+                                void (*tag_callback_func)(int32_t tag_id, int event, int status, void *userdata),
+                                void *userdata, int timeout);
+```
+
+**Arguments**
+
+`src_tag_id`: The tag handle of an existing tag whose protocol and device attributes will be inherited by the new tag.
+
+`attrib_str`: Additional attributes specific to the new tag (e.g. `name=MyOtherTag`).  Connection-level attributes such as `gateway` and `path` are taken from the source tag and should not be repeated here.
+
+`tag_callback_func`: Optional callback function pointer (may be NULL).
+
+`userdata`: Optional user-supplied pointer passed back to every callback invocation (may be NULL).
+
+`timeout`: Milliseconds to wait for creation (0 = return immediately).
+
+**Returns** an integer handle to the new tag (>0 on success, <0 on error with a `PLCTAG_ERR_xyz` code).
 
 ### Destroying a Tag
 
@@ -228,7 +261,7 @@ Attempting to unregister a callback from a tag without one will return `PLCTAG_E
 
 You may only register one callback regardless of which register function you call.
 
-The library provides a function to register a callback on a tag.   The following events generate a call to the callback function:
+The library provides a function to register a callback on a tag.   All event types are values of the `plctag_event_t` enum.  The following events generate a call to the callback function:
 
 - PLCTAG_EVENT_CREATED (7) - The callback is called after a tag creation completes.  The final status of the creation is passed to the callback as well.  This is not as well supported in some cases, so only depend on this for normal tags and not tags like _@tags_.
 - PLCTAG_EVENT_READ_STARTED (1) - a read of the tag has been requested.  The callback is called immediately before the underlying protocol implementation is called.
@@ -237,6 +270,19 @@ The library provides a function to register a callback on a tag.   The following
 - PLCTAG_EVENT_WRITE_COMPLETED (4) - The callback is called when the PLC indicates that the write has completed.  The status of the write is passed to the callback.
 - PLCTAG_EVENT_ABORTED (5) - The callback function is called when something calls plc_tag_abort() on the tag.
 - PLCTAG_EVENT_DESTROYED (6) - The callback function is called when the tag is being destroyed.   It is not safe to call any API functions on the tag at this time.  This is purely for the callback to manage any application state.
+
+In addition, connection lifecycle changes generate events with values starting at 100:
+
+- PLCTAG_EVENT_CONN_STATUS_UP (100) - The underlying connection is established and ready for operations.
+- PLCTAG_EVENT_CONN_STATUS_DOWN (101) - The connection is not established.
+- PLCTAG_EVENT_CONN_STATUS_DISCONNECTING (102) - The connection is in the process of disconnecting.
+- PLCTAG_EVENT_CONN_STATUS_CONNECTING (103) - The connection is in the process of being established.
+- PLCTAG_EVENT_CONN_STATUS_IDLE_WAIT (104) - Waiting to reconnect after an idle disconnect.
+- PLCTAG_EVENT_CONN_STATUS_ERR_WAIT (105) - Waiting to reconnect after an error.
+
+Use `PLCTAG_EVENT_CONN_STATUS_OFFSET` (100) to test whether an event value is a connection status event: `if (event >= PLCTAG_EVENT_CONN_STATUS_OFFSET) { /* connection event */ }`.
+
+`PLCTAG_EVENT_MAX` (105) is the highest defined event value and can be used for bounds checking.
 
 The second callback type allows your application to pass a pointer-sized value and get it back when the callback is called.   **WARNING** If you use a language where objects can move in memory such as Java or .Net, you must make sure that the objects are pinned and cannot move! If you do not, you may crash the application.  The library has no idea that the garbage collector in those types of languages exists and has no way of correcting pointers.
 
@@ -630,14 +676,14 @@ The following API functions support getting and setting unprocessed bytes direct
 functions support bypassing the other data accessor functions either for direct client program use or for speed.
 
 ```c
-int plc_tag_get_raw_bytes(int32_t tag_id, int start_offset, uint8_t *buffer, int buffer_length);
-int plc_tag_set_raw_bytes(int32_t tag_id, int start_offset, uint8_t *buffer, int buffer_length);
+int plc_tag_get_raw_bytes(int32_t id, int offset, uint8_t *buffer, int buffer_length);
+int plc_tag_set_raw_bytes(int32_t id, int offset, uint8_t *buffer, int buffer_length);
 ```
 
 #### Reading Raw Bytes
 
 ```c
-int plc_tag_get_raw_bytes(int32_t tag_id, int start_offset, uint8_t *buffer, int buffer_length);
+int plc_tag_get_raw_bytes(int32_t id, int offset, uint8_t *buffer, int buffer_length);
 ```
 
 This function retrieves a segment of raw, unprocessed bytes from the internal tag buffer.  The client application or wrapper is responsible for managing the passed buffer memory.  **NOTE** do not use memory that can be moved independently of the application.  I.e. never use a managed block of memory because GC may move it while the C library is writing to it.
@@ -646,8 +692,8 @@ The data in the tag buffer is copied, unchanged, into the passed buffer.
 
 **Args**
 
-- **tag_id** - the handle to the tag created by calling `plc_tag_create()`.
-- **start_offset** - the byte offset of the beginning of the data to copy in the tag buffer.
+- **id** - the handle to the tag created by calling `plc_tag_create()`.
+- **offset** - the byte offset of the beginning of the data to copy in the tag buffer.
 - **buffer** - a byte buffer in which to copy the tag data.  It must be at least as long as **buffer_length** bytes.
 - **buffer_length** - the length, in bytes, of the buffer.  If buffer length would exceed the end of the data in the tag data buffer, an out of bounds error is returned.
 
@@ -662,15 +708,15 @@ The data in the tag buffer is copied, unchanged, into the passed buffer.
 #### Writing Raw Bytes
 
 ```c
-int plc_tag_set_raw_bytes(int32_t tag_id, int start_offset, uint8_t *buffer, int buffer_length);
+int plc_tag_set_raw_bytes(int32_t id, int offset, uint8_t *buffer, int buffer_length);
 ```
 
 This function takes a segment of raw, unprocessed bytes from the client program and copies it into the internal tag buffer starting at the specified location.  The client application or wrapper is responsible for managing the passed buffer memory.  **NOTE** do not use memory that can be moved independently of the application.  I.e. never use a managed block of memory because GC may move it while the C library is writing to it.
 
 **Args**
 
-- **tag_id** - the handle to the tag created by calling `plc_tag_create()`.
-- **start_offset** - the byte offset of the location in the tag data buffer to start copying the data in the passed buffer.
+- **id** - the handle to the tag created by calling `plc_tag_create()`.
+- **offset** - the byte offset of the location in the tag data buffer to start copying the data in the passed buffer.
 - **buffer** - a byte buffer from which to copy the data.  It must be at least as long as **buffer_length** bytes.
 - **buffer_length** - the length, in bytes, of the buffer.  If buffer length would exceed the end of the data in the tag data buffer, an out of bounds error is returned.
 
@@ -714,6 +760,25 @@ The following attributes are currently supported.
 | version_minor | R | Library | integer | Get the minor version of the library.   If the library is version 2.1.5, this will return 1. |
 | version_patch | R | Library | integer | Get the patch version of the library.   If the library is version 2.1.5, this will return 5. |
 
+### Connection Status
+
+You can query the connection status of a tag using the `connection_status` attribute with `plc_tag_get_int_attribute()`:
+
+```c
+int status = plc_tag_get_int_attribute(tag, "connection_status", PLCTAG_CONN_STATUS_DOWN);
+```
+
+The returned value will be one of the `plc_tag_conn_status_t` enum values:
+
+- `PLCTAG_CONN_STATUS_UP` (0) - Connected and ready for communication
+- `PLCTAG_CONN_STATUS_DOWN` (1) - Not connected
+- `PLCTAG_CONN_STATUS_DISCONNECTING` (2) - Disconnection in progress
+- `PLCTAG_CONN_STATUS_CONNECTING` (3) - Connection in progress
+- `PLCTAG_CONN_STATUS_IDLE_WAIT` (4) - Waiting to reconnect after disconnect
+- `PLCTAG_CONN_STATUS_ERR_WAIT` (5) - Waiting to retry after error
+
+This attribute is read-only and can be queried at any time after tag creation. It is useful for determining the current state of the connection to the PLC and can be used in conjunction with callbacks to monitor connection lifecycle events.
+
 ## Debugging
 
 The library provides debugging output when enabled.   There are three ways to set the debug level (for historical reasons):
@@ -724,7 +789,7 @@ The library provides debugging output when enabled.   There are three ways to se
 
 The preferred method in code is the last one.
 
-There are several levels of debugging possible:
+There are several levels of debugging possible.  The type for these constants is `plctag_debug_level_t`.
 
 - **PLCTAG_DEBUG_NONE** (0) - disables debugging output
 - **PLCTAG_DEBUG_ERROR** (1) - only output errors.  Generally these are fatal to the functioning of the library.
@@ -755,13 +820,13 @@ Returns the current global debug level.
 
 **Returns:** Current global debug level (0-5).
 
-### Module-Specific Debug Control (Experimental)
+### Module-Specific Debug Control
 
 The library also supports setting debug levels for individual modules. This allows for fine-grained control over which subsystems produce debug output.
 
 #### Available Debug Modules
 
-The following module names can be used with the module-specific debug functions (names are case-insensitive):
+The following module IDs are values of the `plctag_debug_module_t` enum and are available for use with the module-specific debug functions:
 
 - `PLCTAG_MODULE_LIB` - Main library initialization and control
 - `PLCTAG_MODULE_INIT` - Library initialization
@@ -787,6 +852,9 @@ The following module names can be used with the module-specific debug functions 
 - `PLCTAG_MODULE_MODBUS` - Modbus protocol
 - `PLCTAG_MODULE_SYSTEM` - System-level operations
 - `PLCTAG_MODULE_PLATFORM` - Platform-specific operations
+- `PLCTAG_MODULE_AB_CONNECTION` - Allen-Bradley @connection tag
+- `PLCTAG_MODULE_MB_CONNECTION` - Modbus @connection tag
+- `PLCTAG_MODULE_OMRON_CONNECTION` - Omron @connection tag
 
 #### Setting Module Debug Level
 
@@ -801,9 +869,7 @@ Sets the debug level for a specific module. This allows fine-grained control ove
 - `module_id` - Module ID, `PLCTAG_MODULE_MODBUS` etc.
 - `debug_level` - Debug level (0-5 or named constants).
 
-**Returns:** `PLCTAG_STATUS_OK` on success, `PLCTAG_ERR_NOT_FOUND` if module ID is not recognized.
-
-**Note:** This is an experimental API function.
+**Returns:** `PLCTAG_STATUS_OK` on success, `PLCTAG_ERR_BAD_PARAM` if arguments are out of range.
 
 #### Getting Module Debug Level
 
@@ -817,26 +883,4 @@ Gets the current debug level for a specific module.
 
 - `module_id` - Module ID.
 
-**Returns:** Current debug level for the module (0-5), or `PLCTAG_ERR_NOT_FOUND` if module name is not recognized.
-
-**Note:** This is an experimental API function.
-
-
-### Connection Status
-
-You can query the connection status of a tag using the `connection_status` attribute with `plc_tag_get_int_attribute()`:
-
-```c
-int status = plc_tag_get_int_attribute(tag, "connection_status", PLCTAG_CONN_STATUS_DOWN);
-```
-
-The returned value will be one of:
-
-- `PLCTAG_CONN_STATUS_UP` (0) - Connected and ready for communication
-- `PLCTAG_CONN_STATUS_DOWN` (1) - Not connected
-- `PLCTAG_CONN_STATUS_DISCONNECTING` (2) - Disconnection in progress
-- `PLCTAG_CONN_STATUS_CONNECTING` (3) - Connection in progress
-- `PLCTAG_CONN_STATUS_IDLE_WAIT` (4) - Waiting to reconnect after disconnect
-- `PLCTAG_CONN_STATUS_ERR_WAIT` (5) - Waiting to retry after error
-
-This attribute is read-only and can be queried at any time after tag creation. It is useful for determining the current state of the connection to the PLC and can be used in conjunction with callbacks to monitor connection lifecycle events.
+**Returns:** Current debug level for the module (0-5), or `PLCTAG_ERR_BAD_PARAM` if the module ID is out of range.
