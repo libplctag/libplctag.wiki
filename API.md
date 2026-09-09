@@ -1,4 +1,4 @@
-- [C API Documentation (2.7.0 API)](#c-api-documentation-2614-api)
+- [C API Documentation (2.7.2 API)](#c-api-documentation-272-api)
 	- [Tag Model](#tag-model)
 	- [Status Codes](#status-codes)
 		- [Printing Status Codes](#printing-status-codes)
@@ -40,10 +40,16 @@
 			- [Reading Raw Bytes](#reading-raw-bytes)
 			- [Writing Raw Bytes](#writing-raw-bytes)
 		- [Tag Internal Attribute Functions](#tag-internal-attribute-functions)
-			- [Connection Status](#connection-status)
+		- [Connection Status](#connection-status)
 	- [Debugging](#debugging)
+		- [Setting Global Debug Level](#setting-global-debug-level)
+		- [Getting Global Debug Level](#getting-global-debug-level)
+		- [Module-Specific Debug Control](#module-specific-debug-control)
+			- [Available Debug Modules](#available-debug-modules)
+			- [Setting Module Debug Level](#setting-module-debug-level)
+			- [Getting Module Debug Level](#getting-module-debug-level)
 
-# C API Documentation (2.7.0 API)
+# C API Documentation (2.7.2 API)
 
 This page describes the C API.  Please see the examples directory in the source for code.
 
@@ -63,9 +69,9 @@ The library provides functions to retrieve and set the values in the PLC's memor
 
 Tag handles are designed to be very long lived.   They can live weeks or months.   In order to use the library to its full potential, it is important to note this.   Setting up and tearing down connections to a PLC are the heaviest operations possible.   They take significant time and multiple packets to handshake the connection set up.  The library automatically closes PLC connections after periods of no use (typically five seconds) and automatically reopens them when you try to do something with a tag handle.
 
-**Performance Tip:** Avoid creating and destroying tags often.
+**Performance Tip:** Avoid creating and destroying tag handles often.
 
-Your program directly controls the lifetime of a handle.   It opens a handle to a PLC tag through the `plc_tag_create()` function and frees the resources used with the `plc_tag_destroy()` function.   All other resources are handled internally within the library.  The limit on tag handle IDs is on the order of several hundred million.  You will likely run into system constraints such as available memory, network bandwidth and CPU long before exhausting the internal limits of the library.
+Your program directly controls the lifetime of a handle.   It opens a handle to a PLC tag through the `plc_tag_create()` or `plc_tag_create_ex()` functions and frees the resources used with the `plc_tag_destroy()` function.   All other resources are handled internally within the library.  The limit on tag handle IDs is on the order of several hundred million.  You will likely run into system constraints such as available memory, network bandwidth and CPU long before exhausting the internal limits of the library.
 
 The lowest level of access to a tag is via the `plc_tag_read()` and `plc_tag_write()` operations.   In most cases you must explicitly call these functions to write to the PLC or read from the PLC.   There are also attributes that can be passed when creating a tag handle to make it either automatically write to the PLC when the local copy of the tag is updated or read from the PLC periodically, or both.  See the wiki page on [auto sync tag string attributes](https://github.com/libplctag/libplctag/wiki/Tag-String-Attributes#auto-sync) for more information.
 
@@ -288,10 +294,12 @@ The second callback type allows your application to pass a pointer-sized value a
 
 Event callbacks have some restrictions:
 
-1. Do not do anything that could block!  The callback is called from within very performance-sensitive code.
+1. Do not do anything that could block!  The callback is called from within very performance-sensitive code.  This means do not call `plc_tag_lock()` or `plc_tag_unlock()` in the callback.  The library will manage its own internal locking.
 2. The callback function _may_ be called by an internal thread in the library.  Your code is responsible for ensuring safe access to the internals of your application.   Some events will result in the callback being called in the same thread that called the underlying API function.  For instance, when your code calls plc_tag_abort(), the callback will be called in the same thread context.   If you are using asychronous calls to read and write tags, the callback will be called by one of the library's internal threads.   Do not assume either case!
 3. Callbacks are called for all seven of the entry points listed above.   The event parameter passed to the callback function tells your application which event is happening.
 4. Since callbacks can be called somewhat asynchronously, some reordering of events may happen.  This is going to be fixed in later versions of library.
+
+Event callback functions should do as little as possible before returning and should do nothing that could block.
 
 ### Log Callback
 
@@ -324,6 +332,8 @@ Log messages are sent to the callback as they would be printed on stderr normall
 ## Controlling Multi-threaded Access to a Tag
 
 The library is designed for multi-threaded use.  But only within single API calls.   So, you need to wrap access to API functions with a mutex or something similar if you want to guard access to sequences of API calls.  The C API provides `plc_tag_lock()` and `plc_tag_unlock()` for use with C/C++.  However, if you are using a wrapper like Java, you should use the native synchronization facilities of that language!
+
+**WARNING:** Do not use `plc_tag_lock()` and `plc_tag_unlock()` in a callback function!  The callback is called with internal mutexes held and will deadlock if you try to lock the tag.  These two functions are only for use in your application code.  The library will manage its own internal locking.
 
 In the example code, there is a small program, [multithread.c](https://github.com/libplctag/libplctag/blob/master/src/examples/multithread.c), that illustrates the use of the built-in locking.
 

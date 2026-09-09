@@ -1,7 +1,7 @@
 == All Attributes
 
 This document describes all attributes that can be used with libplctag
-as of the 2.7.0 release.
+as of the 2.7.2 release.
 
 == Index
 
@@ -9,8 +9,9 @@ as of the 2.7.0 release.
 * <<allow_field_resize>>
 * <<auto_sync_read_ms>>
 * <<auto_sync_write_ms>>
-* <<connection_status>>
+* <<connection_group_id>>
 * <<connection_inactivity_timeout_ms>>
+* <<connection_status>>
 * <<debug>>
 * <<elem_count>>
 * <<elem_size>>
@@ -123,20 +124,12 @@ can determine when a write starts and completes by catching the
 events with a callback.
 
 
-.3+|[[connection_status]]connection_status |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*
+.3+|[[connection_group_id]]connection_group_id |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*
 
-|Misc |Int |All |Opt |Always |RO
+|Misc |Int |All |Opt |Create |RO
 
-6+|Returns the current connection status of the PLC session/connection. This is a read-only attribute that can be queried at any time after tag creation. The status values are: +
+6+|The ID of the connection group to which the tag belongs. Tags with the same connection group ID share the same underlying PLC session/connection.  You can have more than one connection group ID per PLC session/connection.  This attribute can be set during tag creation only. +
  +
-`+PLCTAG_CONN_STATUS_UP+` (0) - connected and ready for communication. +
-`+PLCTAG_CONN_STATUS_DOWN+` (1) - not connected. +
-`+PLCTAG_CONN_STATUS_DISCONNECTING+` (2) - disconnection in progress. +
-`+PLCTAG_CONN_STATUS_CONNECTING+` (3) - connection in progress. +
-`+PLCTAG_CONN_STATUS_IDLE_WAIT+` (4) - waiting to reconnect after idle disconnect. +
-`+PLCTAG_CONN_STATUS_ERR_WAIT+` (5) - waiting to retry after error. +
- +
-Use `+plc_tag_get_int_attribute(tag, "connection_status", default)+` to query this attribute.
 
 
 .3+|[[connection_inactivity_timeout_ms]]connection_inactivity_timeout_ms |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*
@@ -151,6 +144,36 @@ Omron EIP connections: 1-31000 ms (default 31000) +
 Modbus TCP: 1-30000 ms (default 30000) +
  +
 Values outside the valid range will be clamped to the nearest boundary and a warning will be logged.
+
+
+.3+|[[connection_inactivity_timeout_ms]]connection_inactivity_timeout_ms |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*
+
+|Misc |Int |All |Opt |Always |RW
+
+6+|The number of milliseconds before an idle connection is automatically disconnected. This attribute can be set during tag creation or at runtime using `+plc_tag_set_int_attribute()+`. +
+ +
+Protocol-specific valid ranges and defaults: +
+AB EIP sessions: 1-31000 ms (default 31000) +
+Omron EIP connections: 1-31000 ms (default 31000) +
+Modbus TCP: 1-30000 ms (default 30000) +
+ +
+Values outside the valid range will be clamped to the nearest boundary and a warning will be logged.
+
+
+.3+|[[connection_status]]connection_status |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*
+
+|Misc |Int |All |Opt |Always |RO
+
+6+|Returns the current connection status of the PLC session/connection. This is a read-only attribute that can be queried at any time after tag creation. The status values are: +
+ +
+`+PLCTAG_CONN_STATUS_UP+` (0) - connected and ready for communication. +
+`+PLCTAG_CONN_STATUS_DOWN+` (1) - not connected. +
+`+PLCTAG_CONN_STATUS_DISCONNECTING+` (2) - disconnection in progress. +
+`+PLCTAG_CONN_STATUS_CONNECTING+` (3) - connection in progress. +
+`+PLCTAG_CONN_STATUS_IDLE_WAIT+` (4) - waiting to reconnect after idle disconnect. +
+`+PLCTAG_CONN_STATUS_ERR_WAIT+` (5) - waiting to retry after error. +
+ +
+Use `+plc_tag_get_int_attribute(tag, "connection_status", default)+` to query this attribute.
 
 
 .3+|[[cpu]]#*cpu*# |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*
