@@ -10,6 +10,8 @@ Useful pages:
 - [Tag string attributes](https://github.com/libplctag/libplctag/wiki/Tag-String-Attributes)
 - [Example tag strings](https://github.com/libplctag/libplctag/wiki/Example-Tag-Strings)
 - [Special Tags (@connection, @tags, @raw, @udt)](https://github.com/libplctag/libplctag/wiki/Special-Tags)
+- [Tag creation: guarantees and errors](https://github.com/libplctag/libplctag/wiki/Tag-Creation)
+- [Tools (tag_rw2, ab_server, modbus_server, scan_eip_network, get_identity)](https://github.com/libplctag/libplctag/wiki/Tools)
 - [History](https://github.com/libplctag/libplctag/wiki/History)
 - [C#/.Net wrapper](https://github.com/libplctag/libplctag.NET)
 - [Java wrapper](https://github.com/libplctag/libplctag4j)

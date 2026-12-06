@@ -4,6 +4,7 @@
   - [Overview](#overview)
   - [@tags](#tags)
   - [@udt/nnn](#udtnnn)
+  - [data\_format=json](#data_formatjson)
   - [@raw](#raw)
   - [@connection](#connection)
     - [Creating a Connection Tag](#creating-a-connection-tag)
@@ -23,17 +24,29 @@ libplctag supports several special pseudo-tags that are created with a magic `na
 
 ## @tags
 
-**Protocols:** AB EIP (ControlLogix, CompactLogix, Omron NJ/NX)
+**Protocols:** AB EIP (ControlLogix, CompactLogix, Micro800, Omron NJ/NX)
 
 ```
 name=@tags
+name=Program:MainProgram.@tags
 ```
 
-This special tag retrieves the tag listing from a ControlLogix, CompactLogix, or Omron NJ/NX PLC.  After a successful read, the tag data buffer contains a packed array of tag descriptor structures.  Each descriptor includes the tag name, type information, and array dimensions.
+This special tag retrieves the tag listing from the PLC.  `@tags` lists the controller tags; `Program:X.@tags` lists the tags of program `X` (Logix only).  Omron has no programs: its `@tags` lists the user variables and then the system variables.
 
-The tag name strings within the payload use a variable-length format with a 2-byte count word and no terminating byte.  See [String Handling](https://github.com/libplctag/libplctag/wiki/Strings-and-String-Handling) for details.
+After a successful read, the tag data buffer contains a packed array of tag descriptors, one per tag, and `elem_count` is the number of descriptors.  Each descriptor is:
 
-The `list_tags_logix` example program in the source repository demonstrates how to read and decode the payload.
+| Bytes | Field |
+|---|---|
+| 4 | instance ID |
+| 2 | type: bit 15 structure, bit 12 system, bits 13-14 the number of dimensions, low 12 bits the UDT ID of a structure, low 8 bits the CIP type code of an atomic type |
+| 2 | element size in bytes |
+| 12 | three array dimensions, 4 bytes each |
+| 2 | name length |
+| n | name, no terminating byte |
+
+Omron listings are built in this same layout, and Omron system variables carry the system bit.
+
+To get the listing as JSON instead, see [data_format=json](#data_formatjson).  The `list_tags_cip` tool in the source repository prints every tag and UDT in a PLC this way.
 
 ---
 
@@ -48,6 +61,64 @@ name=@udt/42
 This special tag retrieves a User Defined Type (UDT) definition from the PLC, where `nnn` is the integer instance ID of the UDT.  After a successful read, the tag data buffer contains the UDT descriptor: field names, field types, offsets, and array dimensions.
 
 UDT instance IDs can be discovered from the type information returned by `@tags`.  Field name strings within the payload are nul-terminated C strings with no count word.
+
+To get the definition as JSON instead, see [data_format=json](#data_formatjson).
+
+---
+
+## data_format=json
+
+**Protocols:** AB EIP (ControlLogix, CompactLogix, Micro800, Omron NJ/NX), `@tags` and `@udt/nnn` only
+
+```
+name=@tags&data_format=json
+name=@udt/42&data_format=json
+```
+
+`data_format` is `raw` (the default, the layouts above) or `json`, in any case.  Any other value fails the create with `PLCTAG_ERR_BAD_PARAM`, and every other kind of tag, on every protocol, fails with `PLCTAG_ERR_UNSUPPORTED`.  The JSON is the same for every PLC type.  After a read, `plc_tag_get_size()` is the length of the JSON text, which has no terminating zero, and `elem_count` stays the number of entries.
+
+`@tags`:
+
+```json
+{"format":"libplctag.tags","version":1,"tags":[
+  {"name":"Grid","instance_id":8,"type":{"kind":"atomic","code":195,"name":"INT"},"elem_size":2,"dims":[2,3],
+   "tag_string":"protocol=ab-eip&gateway=10.1.2.3&path=1,0&plc=ControlLogix&elem_count=6&name=Grid"},
+  {"name":"Program:MainProgram.Count","instance_id":3,"type":{"kind":"udt","udt_id":1},"elem_size":12,"dims":[],
+   "tag_string":"protocol=ab-eip&gateway=10.1.2.3&path=1,0&plc=ControlLogix&elem_count=1&name=Program:MainProgram.Count"}]}
+```
+
+The schema, `"format":"libplctag.tags"`, `"version":1`:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `format` | string | Always `"libplctag.tags"`. |
+| `version` | integer | The schema version, `1`. |
+| `tags` | array | One object per tag, in the order the PLC lists them. |
+| `tags[].name` | string | The tag name, as UTF-8.  A program tag is `Program:X.Tag`. |
+| `tags[].instance_id` | integer | The PLC's symbol instance ID. |
+| `tags[].type` | object | The tag type: `{"kind":"atomic","code":N,"name":"DINT"}` or `{"kind":"udt","udt_id":N}`.  `name` is `null` for a code without one.  `kind` is `"system"` instead when the PLC marks the tag as a system tag; it still has `code` and `name`, or `udt_id`. |
+| `tags[].elem_size` | integer | The size of one element in bytes. |
+| `tags[].dims` | array of integers | The array dimensions, up to three; `[]` for a tag that is not an array. |
+| `tags[].tag_string` | string | A tag string that creates a handle to the whole tag. |
+
+A Logix BOOL array lists as type DWORD (`"code":211`) with a 4-byte element for each BOOL: a `BOOL[512]` has `"dims":[512]` and `elem_count=512` in its `tag_string`.  See [Bits and Booleans](Bits-and-Booleans).
+
+`tag_rw2 --type=text` prints the JSON as it is on stdout, so it can be piped to a formatter such as `jq` or `python3 -m json.tool`.
+
+- A controller `@tags` with `data_format=json` also lists every program's tags, named `Program:X.Tag`.  A program the PLC will not list is left out, with a warning in the debug log.  With `raw` it does not list programs.
+- `type` is `{"kind":"udt","udt_id":N}` for a structure, or `{"kind":"atomic","code":N,"name":"DINT"}` (`name` is `null` for a code without one).  `kind` is `"system"` for either when the system bit is set.
+- `tag_string` creates a handle to the whole tag: `protocol`, `gateway` and `path` come from the `@tags` tag's own string, `plc` is the PLC type (found with Identity when it was not given), and `elem_count` is the product of the dimensions.
+
+`@udt/nnn`:
+
+```json
+{"format":"libplctag.udt","version":1,"udt_id":1,"name":"Point","instance_size":12,"fields":[
+  {"name":"x","offset":0,"type":{"kind":"atomic","code":196,"name":"DINT"}},
+  {"name":"flag","offset":4,"type":{"kind":"atomic","code":193,"name":"BOOL"},"bit":3},
+  {"name":"vals","offset":8,"type":{"kind":"atomic","code":195,"name":"INT"},"array":2}]}
+```
+
+A field has `"array":N` when it is an array, or `"bit":N` for a BOOL packed into a hidden byte.  A field with no name has `"name":null`.
 
 ---
 
@@ -141,6 +212,21 @@ By default, a connection tag also fires `PLCTAG_EVENT_READ_STARTED`, `PLCTAG_EVE
 name=@connection&io_events=0
 ```
 
+### Connection Settings
+
+A connection tag reads and sets the settings of the connection it watches with `plc_tag_get_int_attribute()` and `plc_tag_set_int_attribute()`:
+
+| Attribute | Protocols |
+| --------- | --------- |
+| `connection_status` | AB EIP, Omron, Modbus TCP (read only) |
+| `connection_inactivity_timeout_ms` | AB EIP, Omron, Modbus TCP |
+| `connection_retry_max_delay_ms` | AB EIP, Omron, Modbus TCP |
+| `max_requests_in_flight` | Modbus TCP |
+| `conn_only_use_old_forward_open` | AB EIP, Omron |
+| `io_events` | AB EIP, Omron, Modbus TCP (this tag only, not the connection) |
+
+They can also be given in the connection tag's attribute string.  These are the same shared values a data tag on the connection reads and sets; see [Shared connections](Tag-String-Attributes#shared-connections).
+
 ### Late Join
 
 If the session is already connected when the connection tag is created, the tag will immediately fire a synthetic event for the current state.  Application code does not need special handling to learn the initial state — the first callback after `PLCTAG_EVENT_CREATED` will reflect whether the session was already `UP` at creation time.
@@ -157,6 +243,8 @@ int32_t conn_tag = plc_tag_create_from_tag(
 ```
 
 This is useful when a data tag already exists and monitoring of its session is needed later.
+
+The reverse also works: an `@connection` tag can be the *source* of `plc_tag_create_from_tag()`.  The new tag reuses the `@connection` tag's connection.  An attribute in the new tag's string that conflicts with that connection fails the create with `PLCTAG_ERR_BAD_PARAM`.  For example, an `@connection` tag created with `use_connected_msg=0` on a ControlLogix has an unconnected connection, so a data tag created from it must also give `use_connected_msg=0`.
 
 ### Supported Protocols
 

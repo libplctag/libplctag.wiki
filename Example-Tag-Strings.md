@@ -38,7 +38,7 @@ Source: `src/examples/multithread.c`
 ```
 protocol=ab_eip&gateway=10.206.1.38&cpu=PLC5&elem_count=5&name=F8:10
 ```
-Source: `src/examples/plc5.c`
+Source: `src/examples/README.txt`
 
 | Attribute | Meaning |
 |---|---|
@@ -52,7 +52,7 @@ Source: `src/examples/plc5.c`
 ```
 protocol=ab_eip&gateway=10.206.1.26&cpu=SLC&elem_size=2&elem_count=1&name=N7:0&debug=1
 ```
-Source: `src/examples/slc500.c`
+Source: `src/examples/README.txt`
 
 | Attribute | Meaning |
 |---|---|
@@ -189,7 +189,7 @@ Sources: `src/tests/scripts/run_hardware_tests.sh`, `src/examples/toggle_bit.c`
 ```
 protocol=ab-eip&gateway=10.206.1.40&path=1,4&plc=ControlLogix&elem_size=88&elem_count=11&name=barcodes
 ```
-Source: `src/examples/string_standard.c`
+Source: `src/examples/strings.c`
 
 Uses the library's built-in default string layout for Logix (`str_count_word_bytes=4`, `str_total_length=88`, etc. — no need to specify since they're the Logix defaults).
 
@@ -198,14 +198,14 @@ Uses the library's built-in default string layout for Logix (`str_count_word_byt
 ```
 protocol=ab_eip&gateway=10.206.1.38&plc=plc5&elem_count=2&name=ST18:0
 ```
-Source: `src/examples/string_standard.c`. `ST` = PCCC string file type.
+Source: `src/examples/strings.c`. `ST` = PCCC string file type.
 
 ### Non-standard / custom UDT string
 
 ```
 protocol=ab-eip&gateway=10.206.1.39&path=1,0&plc=ControlLogix&elem_size=20&elem_count=228&name=CB_Rpt&str_count_word_bytes=4&str_is_byte_swapped=0&str_is_counted=1&str_is_fixed_length=1&str_is_zero_terminated=0&str_max_capacity=16&str_pad_bytes=0&str_total_length=20
 ```
-Source: `src/examples/string_non_standard_udt.c` — required whenever a tag's string type isn't the built-in Rockwell `STRING` UDT (e.g. a user-defined UDT with a differently-sized character array).
+Source: `src/examples/strings.c` and `src/examples/README.txt` — required whenever a tag's string type isn't the built-in Rockwell `STRING` UDT (e.g. a user-defined UDT with a differently-sized character array).
 
 | Attribute | Meaning |
 |---|---|
@@ -254,10 +254,16 @@ Source: `src/tests/test_tag_type_attribute/test_tag_type_attribute.c` — reads 
 ```
 protocol=ab-eip&gateway=<gw>&path=<path>&plc=ControlLogix&name=@tags
 ```
-Used by `src/tools/list_tags_logix/list_tags_logix.c` (built from `TAG_STRING_TEMPLATE "protocol=ab-eip&gateway=%s&path=%s&plc=ControlLogix&name="` + `@tags`). Returns a packed array of tag descriptors (name, type code, dimensions). The tool then prints, for each tag found, a ready-to-use tag string, e.g.:
+Returns a packed array of tag descriptors (name, type code, dimensions).  With `&data_format=json` it returns JSON instead, with a ready-to-use tag string for each tag, e.g.:
 
 ```
-protocol=ab-eip&gateway=<gw>&path=<path>&plc=ControlLogix&elem_size=<n>&elem_count=<n>&name=<TagName>
+protocol=ab-eip&gateway=<gw>&path=<path>&plc=ControlLogix&elem_count=<n>&name=<TagName>
+```
+
+`src/tools/list_tags_cip/list_tags_cip.c` reads `@tags` and every `@udt/nnn` this way and prints them as one JSON document:
+
+```
+list_tags_cip --tag="protocol=ab-eip&gateway=<gw>&path=<path>"
 ```
 
 ### `@tags` on Micro800 (no `path`)
@@ -265,7 +271,6 @@ protocol=ab-eip&gateway=<gw>&path=<path>&plc=ControlLogix&elem_size=<n>&elem_cou
 ```
 protocol=ab-eip&gateway=<gw>&plc=Micro800&name=@tags
 ```
-Source: `src/tools/list_tags_micro8x0/list_tags_micro8x0.c`
 
 ### `@udt/nnn` — fetch a UDT definition by instance ID
 
@@ -281,7 +286,7 @@ name=@udt/42
 ```
 protocol=ab_eip&gateway=10.206.1.39&path=1,2,A:27:1&cpu=plc5&elem_count=1&elem_size=2&name=N7:0&debug=4
 ```
-Source: `src/examples/multithread_plc5_dhp.c`; also exercised in `run_hardware_tests.sh` ("basic DH+ bridging").
+Source: `src/examples/README.txt`; also exercised in `run_hardware_tests.py` ("basic DH+ bridging").
 
 | Attribute | Meaning |
 |---|---|
@@ -330,7 +335,11 @@ protocol=ab_eip&gateway=192.168.1.42&plc=generic&path=1,2&name=@identity
 ```
 Source: `src/examples/get_identity.c`
 
-`plc=generic` skips PLC-family-specific tag-name parsing since `@identity` isn't addressed like a data tag.
+`@identity` works with any CIP `plc` type, and is sent over that family's connection: connected for `plc=ControlLogix`, `micro800` and `omron-njnx`, unconnected for `plc=generic` and direct PCCC PLCs.  A PCCC PLC reached over DH+ returns `PLCTAG_ERR_UNSUPPORTED`, since a DH+ node has no CIP Identity object.
+
+```text
+protocol=ab_eip&gateway=192.168.1.42&path=1,0&plc=ControlLogix&name=@identity
+```
 
 ### `@connection` — session/connection lifecycle monitor
 
@@ -341,6 +350,9 @@ protocol=ab-eip&gateway=127.0.0.1&path=1,0&plc=ControlLogix&name=@connection
 protocol=ab-eip&gateway=127.0.0.1&path=1,0&plc=ControlLogix&connection_inactivity_timeout_ms=5000&name=@connection
 ```
 ```
+protocol=ab-eip&gateway=127.0.0.1&path=18,127.0.0.1&plc=omron-njnx&name=@connection
+```
+```
 protocol=modbus-tcp&gateway=127.0.0.1:1502&path=0&name=@connection
 ```
 Sources: `src/tests/test_connection_tag/test_connection_tag.c`, `run_simulator_tests_parallel.py`
@@ -348,8 +360,15 @@ Sources: `src/tests/test_connection_tag/test_connection_tag.c`, `run_simulator_t
 | Attribute | Meaning |
 |---|---|
 | `name=@connection` | No PLC data — fires callback events on connect/disconnect/error instead. |
-| `connection_inactivity_timeout_ms=5000` | Disconnect the session after 5s of no traffic (protocol-specific default is otherwise ~30s). |
+| `connection_inactivity_timeout_ms=5000` | Disconnect the session after 5s of no traffic (default is otherwise 30s on every protocol). |
+| `connection_retry_max_delay_ms=5000` | (Optional, not shown above) cap the growing wait between reconnect attempts at 5s. Defaults to 10s on every protocol. Belongs to the connection; any tag can change it, in its tag string or at runtime. |
 | `io_events=0` | (Optional, not shown above) suppress the read/write-started/completed events this tag would otherwise also fire when sibling data tags on the same session do I/O. |
+
+The current state can also be polled without a callback, on a connection tag or on any data tag sharing the session:
+
+```c
+int state = plc_tag_get_int_attribute(tag, "connection_status", PLCTAG_CONN_STATUS_DOWN);
+```
 
 ### `@raw` — direct CIP passthrough
 
@@ -378,7 +397,7 @@ Source: `src/tests/test_raw_cip/test_raw_cip.c`. Bytes written with `plc_tag_set
 
 - `src/examples/*.c`
 - `src/tests/*/*.c`
-- `src/tools/list_tags_logix`, `list_tags_micro8x0`, `tag_rw2`, `tag_rw_deprecated`
+- `src/tools/list_tags_cip`, `tag_rw2`, `tag_rw_deprecated`
 - `src/tests/scripts/run_hardware_tests.sh`
 - `src/tests/scripts/run_simulator_tests_parallel.py`
 - [Tag-String-Attributes](https://github.com/libplctag/libplctag/wiki/Tag-String-Attributes), [All-Attributes](https://github.com/libplctag/libplctag/wiki/All-Attributes), [Special-Tags](https://github.com/libplctag/libplctag/wiki/Special-Tags)

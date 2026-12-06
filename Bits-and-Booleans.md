@@ -32,8 +32,9 @@ and Omron PLCs represent single values.   Here are some different implementation
 * Coils in Modbus.   These are single bits but are represented as a single byte value in the tag.  Set the value to 0 or 0xFF.
 * The B data file in PCCC PLCs.   In PLC/5, SLC-500 and MicroLogix PLCs, the B data file contains booleans.  These are really just word (16-bit) values and each bit is a boolean flag.   If you read an element of the data file, `B3:4`, you get a 16-bit word back.  Writing it will overwrite all 16 of the bits/booleans in it.
 * BOOL tags in ControlLogix, CompactLogix and Omron.   These are stored and transfered as single bytes.  
-* BOOL arrays in ControlLogix, CompactLogix and Omron.  These are stored and transfered as arrays of 32-bit values.  The total number of bits in the array will be a multiple of 32.   Each bit is a single BOOL.  Accessing the array is _NOT_ obvious.   Unlike other tags, the array index is the index of the 32-bit word, not the index of the bit.   So a tag with a name like `myBoolArray[3]` will access the 4th 32-bit word or bits 96-127, all counting from zero.
-* BOOL fields in UDTs in ControlLogix, CompactLogix and Omron.   These are stored as single bits in hidden USINT (single byte) fields in the UDT.   You need to look at the UDT definition (see the list_tags_logix.c program for an example of how to get this data) to find out the offset in the UDT of the hidden field and the offset of the bit in that hidden field.
+* BOOL arrays in ControlLogix, CompactLogix and Micro800.  On the wire these are type DWORD (0xD3) with a full 32-bit word for each BOOL, and a tag listing shows them that way.  A `BOOL[512]` lists as DWORD with dimension 512, and reading it with `elem_count=512` returns 512 32-bit words (2048 bytes).  Micro800 is assumed to be the same, but this has not been checked on hardware.  A Micro800 leaves BOOL arrays out of its tag listing.
+* BOOL arrays in Omron.  These are type BOOL (0xC1) with the bits packed, 8 to a byte.  A read returns whole 16-bit words: 6 BOOLs come back as 2 bytes, 13 as 2 and 17 as 4.  When the count is not a multiple of 16, the unused bits at the end hold garbage, so mask them off.  Reading one element, such as `myBoolArray[3]`, returns one byte, still type BOOL (0xC1).
+* BOOL fields in UDTs in ControlLogix, CompactLogix and Omron.   These are stored as single bits in hidden USINT (single byte) fields in the UDT.   You need to look at the UDT definition (read `@udt/nnn` with `data_format=json`, or run the `list_tags_cip` tool, to get this data) to find out the offset in the UDT of the hidden field and the offset of the bit in that hidden field.
 
 ## Bit Tags
 
@@ -53,6 +54,12 @@ These tags are treated specially by the library.   They become _bit tags_.   Onl
 is used.   Using _any_ of the data accessors to set or get the value of the tag results in reading either 1 or 0,
 or writing a 1 or 0 to the bit.  When such a tag is written to the PLC, a mask is sent that sets the single bit
 to 0 or 1 but leaves all other bits alone.  Thus writing to `B3:0/7` is safe as it will only update bit 7.
+
+The exception is a ControlLogix or CompactLogix reached through its PCCC mapping (`plc=logixpccc`).  Rockwell does
+not support the PCCC read-modify-write commands on that mapping, so no mask can be sent.  A bit write there writes
+the whole word from the tag's buffer, and the other bits are whatever the tag last read.  Call `plc_tag_read()`
+right before setting the bit and writing it.  Even then the write is not atomic: a change another client makes to
+the same word between your read and your write is lost.
 
 When using a non-bit data accessor to write a value, the only values that matter are zero and non-zero.  Calling `plc_tag_set_int16(tag_id, 0, 42)` on a bit tag will set the bit value to 1.  Calling `plc_tag_get_int16(tag_id, 0)`  will return 1 if the bit is set and 0 if it is not set.
 

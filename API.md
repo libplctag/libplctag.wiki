@@ -1,4 +1,4 @@
-- [C API Documentation (2.7.2 API)](#c-api-documentation-272-api)
+- [C API Documentation (2.7.3 API)](#c-api-documentation-273-api)
 	- [Tag Model](#tag-model)
 	- [Status Codes](#status-codes)
 		- [Printing Status Codes](#printing-status-codes)
@@ -8,6 +8,7 @@
 		- [Creating a Tag Handle](#creating-a-tag-handle)
 			- [Example](#example)
 		- [Creating a Tag from an Existing Tag](#creating-a-tag-from-an-existing-tag)
+		- [Sharing a Tag Handle](#sharing-a-tag-handle)
 		- [Destroying a Tag](#destroying-a-tag)
 		- [Shutting Down the Library](#shutting-down-the-library)
 	- [Callbacks](#callbacks)
@@ -49,7 +50,7 @@
 			- [Setting Module Debug Level](#setting-module-debug-level)
 			- [Getting Module Debug Level](#getting-module-debug-level)
 
-# C API Documentation (2.7.2 API)
+# C API Documentation (2.7.3 API)
 
 This page describes the C API.  Please see the examples directory in the source for code.
 
@@ -212,9 +213,11 @@ int32_t plc_tag_create_from_tag(int32_t src_tag_id, const char *attrib_str,
 
 **Arguments**
 
-`src_tag_id`: The tag handle of an existing tag whose protocol and device attributes will be inherited by the new tag.
+`src_tag_id`: The tag handle of an existing tag.  The new tag reuses the source tag's underlying connection to the device; it does not open or look up a connection of its own.  The source can be a data tag or an `@connection` tag, and the new tag can be either too.  A source with no connection, such as a system tag, produces `PLCTAG_ERR_NOT_ALLOWED`.
 
-`attrib_str`: Additional attributes specific to the new tag (e.g. `name=MyOtherTag`).  Connection-level attributes such as `gateway` and `path` are taken from the source tag and should not be repeated here.
+`attrib_str`: Additional attributes specific to the new tag (e.g. `name=MyOtherTag`).  Connection-level attributes such as `protocol`, `gateway`, `path` and `plc` are taken from the source tag's connection and should not be repeated here.  An attribute in `attrib_str` that conflicts with the existing connection makes the create fail with `PLCTAG_ERR_BAD_PARAM`.  For example, an `@connection` tag created with `use_connected_msg=0` on a ControlLogix has an unconnected connection, and a tag created from it must also give `use_connected_msg=0`: without it the new tag asks for connected messaging, the default, and gets `PLCTAG_ERR_BAD_PARAM`.
+
+The new tag also takes the source tag's data encoding: the byte order attributes (`int16_byte_order`, `int32_byte_order`, `int64_byte_order`, `float32_byte_order`, `float64_byte_order`), the string attributes (`str_*`) and `write_pad_alignment_bytes`.  Any of them named in `attrib_str` overrides the source's value for the new tag.  These describe the device's raw data, so they are set only when a tag is created.  A tag created with `plc_tag_create()` on a connection that already has tags does not inherit them; it gets the PLC type's defaults unless its own tag string sets them.
 
 `tag_callback_func`: Optional callback function pointer (may be NULL).
 
@@ -223,6 +226,12 @@ int32_t plc_tag_create_from_tag(int32_t src_tag_id, const char *attrib_str,
 `timeout`: Milliseconds to wait for creation (0 = return immediately).
 
 **Returns** an integer handle to the new tag (>0 on success, <0 on error with a `PLCTAG_ERR_xyz` code).
+
+### Sharing a Tag Handle
+
+With `find_or_create_tag=1` in the tag string, every create with that string returns the handle of one tag, so separate parts of a program can each "open" a PLC tag without the library making, connecting and reading a tag for each of them.  They share the tag's data, its attributes and its destroy.  `destroy_tag_after_idle_sec` pairs well with it: no holder has to know when the others are done, because the library destroys the tag once nobody reads or writes it.  After any destroy, the old handle never works again; a create with the same string makes a new tag with a new handle.  See `find_or_create_tag` and `destroy_tag_after_idle_sec` under [Tag Internal Attribute Functions](#tag-internal-attribute-functions).
+
+The example program [`src/examples/shared_tag.c`](https://github.com/libplctag/libplctag/blob/release/src/examples/shared_tag.c) shows two parts of a program sharing a tag this way, the idle destroy, and how each part gets the tag back after it with a new handle.  It runs against `ab_server`.
 
 ### Destroying a Tag
 
@@ -267,6 +276,8 @@ Attempting to unregister a callback from a tag without one will return `PLCTAG_E
 
 You may only register one callback regardless of which register function you call.
 
+To replace a callback, unregister the old one and register the new one while the tag is idle.  If a read or write is in flight, its events are dropped while no callback is registered, and events queued but not yet delivered when the new callback is registered go to the new callback, with the new user data.
+
 The library provides a function to register a callback on a tag.   All event types are values of the `plctag_event_t` enum.  The following events generate a call to the callback function:
 
 - PLCTAG_EVENT_CREATED (7) - The callback is called after a tag creation completes.  The final status of the creation is passed to the callback as well.  This is not as well supported in some cases, so only depend on this for normal tags and not tags like _@tags_.
@@ -294,7 +305,12 @@ The second callback type allows your application to pass a pointer-sized value a
 
 Event callbacks have some restrictions:
 
-1. Do not do anything that could block!  The callback is called from within very performance-sensitive code.  This means do not call `plc_tag_lock()` or `plc_tag_unlock()` in the callback.  The library will manage its own internal locking.
+1. Do not do anything that could block!  The callback is called from within very performance-sensitive code, while the tag's internal mutex is held.  The mutex is recursive, so the callback may call API functions on its own tag, but in the callback do not:
+    - call `plc_tag_lock()` or `plc_tag_unlock()`.  If another thread holds the tag lock, this deadlocks.
+    - take an application lock that any thread holds while calling API functions on this tag.  The two lock orders are opposite and this deadlocks.  Copy what you need and hand it off without blocking instead.
+    - wait for another thread that may call an API function on this tag, such as a synchronous post to a UI thread.  That is a deadlock.
+    - call `plc_tag_read()` or `plc_tag_write()` with a non-zero timeout on the same tag.  It cannot complete while the mutex is held, so it always times out.
+    - call API functions on another tag whose callback may call API functions on this tag.  Two such callbacks running at once on different threads deadlock.
 2. The callback function _may_ be called by an internal thread in the library.  Your code is responsible for ensuring safe access to the internals of your application.   Some events will result in the callback being called in the same thread that called the underlying API function.  For instance, when your code calls plc_tag_abort(), the callback will be called in the same thread context.   If you are using asychronous calls to read and write tags, the callback will be called by one of the library's internal threads.   Do not assume either case!
 3. Callbacks are called for all seven of the entry points listed above.   The event parameter passed to the callback function tells your application which event is happening.
 4. Since callbacks can be called somewhat asynchronously, some reordering of events may happen.  This is going to be fixed in later versions of library.
@@ -334,6 +350,16 @@ Log messages are sent to the callback as they would be printed on stderr normall
 The library is designed for multi-threaded use.  But only within single API calls.   So, you need to wrap access to API functions with a mutex or something similar if you want to guard access to sequences of API calls.  The C API provides `plc_tag_lock()` and `plc_tag_unlock()` for use with C/C++.  However, if you are using a wrapper like Java, you should use the native synchronization facilities of that language!
 
 **WARNING:** Do not use `plc_tag_lock()` and `plc_tag_unlock()` in a callback function!  The callback is called with internal mutexes held and will deadlock if you try to lock the tag.  These two functions are only for use in your application code.  The library will manage its own internal locking.
+
+`plc_tag_lock()` only excludes other threads that call `plc_tag_lock()`.  It does not stop the library from changing the tag data.  Values read with several getter calls while a read is in flight, or while auto-sync is on, can come from different PLC scans.
+
+Do not use or change the tag data while a read or write is in flight:
+
+- A setter during a read is overwritten by the reply.  The setter still returns `PLCTAG_STATUS_OK`.
+- A getter during a read that takes several packets can see a mix of two PLC scans.
+- A write copies the data when the request is built, not when `plc_tag_write()` is called.  A change made before the write ends may be sent, may be lost without an error, or, for a write that takes several packets, may leave the PLC with a mix of old and new values.
+
+Wait for the operation to end, by its return value, by `plc_tag_status()`, or by the completion callback, before touching the data.
 
 In the example code, there is a small program, [multithread.c](https://github.com/libplctag/libplctag/blob/master/src/examples/multithread.c), that illustrates the use of the built-in locking.
 
@@ -383,6 +409,11 @@ In some cases, the application using the library may decide to termination a pen
 
 Though this operation immediately returns, it may take some amount of time for the operation to clear any internal queues if it was in flight at the time of the call.  This is generally a very short period of time (milliseconds) and will not usually impact subsequent API calls.
 
+An abort applies to the tag, not to one operation:
+
+- If another thread starts a read or write at the same time, the abort may stop that new operation instead.  That operation ends with `PLCTAG_ERR_ABORT`.
+- The tag is not guaranteed to be idle when `plc_tag_abort()` returns.  The `PLCTAG_EVENT_ABORTED` callback, or another thread, may already have started a new operation.
+
 ```c
 int plc_tag_abort(int32_t tag);
 ```
@@ -406,12 +437,23 @@ int plc_tag_read(int32_t tag, int timeout);
 
 **Returns** the status code (one of the ones above).  `PLCTAG_STATUS_OK` will be returned if the read operation completed successfully.  If the timeout was zero, the function will usually return `PLCTAG_STATUS_PENDING`.  If there was a failure or error, the negative appropriate status code will be returned.
 
+Do not use the tag data until the read ends.  See [Controlling Multi-threaded Access to a Tag](#controlling-multi-threaded-access-to-a-tag).
+
+#### Read Caching
+
+With the `read_cache_ms` attribute set, a read inside the cache period returns `PLCTAG_STATUS_OK` without going to the PLC.  The cache is best-effort:
+
+- Changes made with the setters and not yet written are kept by a cache hit, so a "read" can return data the PLC never had.  Write before reading.
+- A read in flight while `read_cache_ms` is changed, or while the tag is aborted, can restart the cache period after that change.
+
 
 ***
 
 ## Retrieving Tag Status
 
 The status of a tag can be retrieved with the `plc_tag_status()` function.  If there is an operation pending, this will return `PLCTAG_STATUS_PENDING`.  All API operations set the tag status.
+
+Because getters and setters also set the status, a successful getter on another thread can replace the error from a failed read or write.  On a tag shared between threads, use the return value of `plc_tag_read()` or `plc_tag_write()`, or the status passed to the completion callback, to learn how an operation ended.
 
 ```c
 int plc_tag_status(int32_t tag);
@@ -437,6 +479,8 @@ int plc_tag_write(int32_t tag, int timeout);
 
 **Returns** the status of the operation.  Return values as for _plc_tag_read_.
 
+Do not change the tag data until the write ends.  See [Controlling Multi-threaded Access to a Tag](#controlling-multi-threaded-access-to-a-tag).
+
 ***
 
 ## Retrieving/Setting Tag Size
@@ -459,7 +503,7 @@ int plc_tag_set_size(int32_t tag, int new_size);
 
 **Arguments** The function takes a tag ID/handle and an integer for the new size.  If the new size is larger than the old size, the added elements may contain garbage data.   If the new size is smaller than the old size, then the higher offsets will be cut off and that data will be permanently lost.
 
-**Returns** the previous size, in bytes, of the tag's internal data buffer or a negative value for any error.
+**Returns** the previous size, in bytes, of the tag's internal data buffer or a negative value for any error.  Returns `PLCTAG_ERR_BUSY` if a read or write is in flight; the size only changes when the tag is idle.
 
 ## Getting Tag Data Elements
 
@@ -745,30 +789,54 @@ Some tag internal attributes are exposed via the following functions:
 ```c
 int plc_tag_get_int_attribute(int32_t tag, const char *attrib_name, int default_value);
 int plc_tag_set_int_attribute(int32_t tag, const char *attrib_name, int new_value);
+int64_t plc_tag_get_int64_attribute(int32_t tag, const char *attrib_name, int64_t default_value);
 int plc_tag_get_byte_array_attribute(int32_t tag, const char *attrib_name, uint8_t *buffer, int buffer_length);
+int plc_tag_get_attribute_size(int32_t tag, const char *attrib_name);
 ```
 
 When getting an attribute you must provide the tag ID (or zero for library-level attributes), the attribute name, and a default value to return in case the attribute was not found.
 
-When setting an attribute, the function `plc_tag_set_int_attribute()` will return `PLCTAG_STATUS_OK` if all went well.  It will return `PLCTAG_ERR_NOT_FOUND` if that attribute is not supported for the tag.   Generally `PLCTAG_ERR_OUT_OF_BOUNDS` will be returned if you attempt to set an attribute to an illegal value.
+When setting an attribute, the function `plc_tag_set_int_attribute()` will return `PLCTAG_STATUS_OK` if all went well.  It will return `PLCTAG_ERR_UNSUPPORTED` if that attribute is not supported for the tag or cannot be set, and `PLCTAG_ERR_NOT_FOUND` if the tag does not exist.   Generally `PLCTAG_ERR_OUT_OF_BOUNDS` will be returned if you attempt to set an attribute to an illegal value.
+
+`plc_tag_get_int64_attribute()` reads a 64-bit integer attribute.  It returns `default_value` if the attribute is not supported, or is a 32-bit integer or byte array attribute; read 32-bit attributes with `plc_tag_get_int_attribute()`.  `plc_tag_get_int_attribute()` likewise returns its default for a 64-bit attribute rather than truncate it.
+
+`plc_tag_get_byte_array_attribute()` reads a string or byte array attribute.  It copies the value into `buffer` and returns the number of bytes copied, or a negative error code: `PLCTAG_ERR_TOO_SMALL` if the buffer is too small, `PLCTAG_ERR_UNSUPPORTED` if the attribute is not supported for the tag.  A string value includes its terminating zero byte.
+
+`plc_tag_get_attribute_size()` returns the size in bytes of an attribute's value, or a negative error code.  For a string or byte array attribute it is the buffer size to pass to `plc_tag_get_byte_array_attribute()`; for an integer attribute it is the size of the integer: 4, or 8 for a 64-bit attribute.  It returns `PLCTAG_ERR_UNSUPPORTED` if the attribute is not supported for the tag.
+
+Most attributes set in the tag string can be read back after the tag is created; see [All Attributes](All-Attributes) for which.
 
 The following attributes are currently supported.
 
 |   Attribute   | R/W | Tag/Library | Type | Meaning |
 |   --:         | :-: |    :-:      | :-   |  :-     |
+| allow_field_resize |R/W| Tag | integer | Allow the tag data buffer to be resized when a field within it changes size.  See [Tag String Attributes](Tag-String-Attributes). |
+| allow_packing | R/W | Tag | integer | AB EIP and Omron.  0 sends this tag's requests alone, never packed with others; applies from its next request.  1 on a PLC type that does not pack returns `PLCTAG_ERR_NOT_ALLOWED`. |
 | auto_sync_read_ms   |R/W| Tag | integer | Read or set the auto sync interval for reading the tag value.  If this is set, the tag will automatically read the value from the PLC at approximately the interval specified.  This is a best effort. |
 | auto_sync_write_ms   |R/W| Tag | integer | Read or set the auto sync delay for writing the tag value.  If this is set, the tag will automatically write the value to the PLC after the specified delay when the tag's value has been changed in the PC.  This is a best effort delay. The delay is to consolidate multiple writes if possible. |
+| bit_num | R | Tag | integer | The bit number of a bit tag, from the tag name: `myDINTag.4` or `B3:0/4` gives 4.  Only meaningful on a bit tag.  AB EIP and Omron only. |
+| conn_only_use_old_forward_open | R/W | Tag | integer | AB EIP and Omron.  1 uses only the original Forward Open.  Shared by every tag on the connection and used from the next reconnect from scratch; see [Tag String Attributes](Tag-String-Attributes#shared-connections). |
+| connection_group_id | R | Tag | integer | The connection group the tag was created with. |
+| connection_inactivity_timeout_ms | R/W | Tag | integer | The idle time after which the tag's connection disconnects.  Shared by every tag on the connection; see [Tag String Attributes](Tag-String-Attributes#shared-connections). |
+| connection_retry_max_delay_ms | R/W | Tag | integer | The longest wait between reconnect attempts.  Shared by every tag on the connection; see [Tag String Attributes](Tag-String-Attributes#shared-connections). |
+| connection_status | R | Tag | integer | The state of the tag's connection.  See [Connection Status](#connection-status). |
 | debug   |R/W| Library | integer | **Preferred** Get or set the tag debug level.   This duplicates the existing `plc_tag_set_debug_level()` function. |
 | debug_level   |R/W| Library | integer | **Deprecated** Get or set the tag debug level.   This duplicates the existing `plc_tag_set_debug_level()` function. |
+| destroy_tag_after_idle_sec |R/W| Tag | integer | Destroy the tag after this many seconds with no read or write.  0 (the default) is off, 1 to 9 are refused (`PLCTAG_ERR_OUT_OF_BOUNDS`), 10 is the minimum.  The end of each read or write restarts the count; a runtime write restarts it from now.  When it runs out, the tag is destroyed as by `plc_tag_destroy()`: a callback gets `PLCTAG_EVENT_DESTROYED` with `PLCTAG_STATUS_OK`, and later calls with the handle return `PLCTAG_ERR_NOT_FOUND`.  Cannot be used with `auto_sync_read_ms` or `auto_sync_write_ms`: `PLCTAG_ERR_BAD_PARAM` at create, `PLCTAG_ERR_NOT_ALLOWED` at runtime.  A destroy does not reconnect an idle connection.  Refused on system and `@connection` tags: `PLCTAG_ERR_BAD_PARAM` at create, `PLCTAG_ERR_NOT_ALLOWED` at runtime. |
 | elem_count | R | Tag | integer | Returns the size of the tag in number of elements if the tag is an array, one (1) otherwise. |
 | elem_size | R | Tag | integer | Returns the size in bytes of a single element of the tag (treating the tag as an array, perhaps of size 1). |
+| find_or_create_tag | R | Tag | integer | Return the same tag for the same tag string.  `1` turns it on; `0` or no attribute is off; any other value is refused (`PLCTAG_ERR_BAD_PARAM`).  With `1`, a create whose attribute string matches a live tag also created with `find_or_create_tag=1` returns that tag's handle instead of making a new tag.  The strings match when they have the same attributes in the same order with the same values, byte for byte.  Attribute names are compared ignoring case, `_` and the spaces around them, so `elem_count=1` and `ElemCount=1` match; values, and the order of the attributes, must be exactly the same, and `find_or_create_tag=1` must be in both strings.  A create that finds a tag still being created waits for it with its own timeout.  A tag whose create failed is not returned; the next create makes a new one.  All holders share one tag: its data, its runtime attributes and its destroy.  `plc_tag_destroy()` by any holder destroys it for all; their later calls return `PLCTAG_ERR_NOT_FOUND`.  Once it is destroyed, by a holder, by `destroy_tag_after_idle_sec` or by `plc_tag_shutdown()`, the old handle never works again: the next create with the same string makes a new tag with a new handle, and each holder must create again to get it.  See [Sharing a Tag Handle](#sharing-a-tag-handle) for an example.  A create with a callback (`plc_tag_create_ex()`) that finds a tag registers the callback on it as `plc_tag_register_callback_ex()` does: if the tag already has a callback, the create fails with `PLCTAG_ERR_DUPLICATE`.  To change the callback, call `plc_tag_unregister_callback()` first.  Cannot be used with `plc_tag_create_from_tag()`: `PLCTAG_ERR_NOT_ALLOWED`.  Read only after create. |
+| gateway_port | R | Tag | integer | The TCP port the tag's session connects to.  AB EIP and Omron only. |
+| io_events | R/W | Tag | integer | `@connection` tags only.  1 (the default) raises read and write events for the connection's IO on this tag, 0 does not. |
+| max_requests_in_flight | R/W | Tag | integer | How many requests the connection will have outstanding at once.  Modbus TCP only.  Shared by every tag on the connection; see [Tag String Attributes](Tag-String-Attributes#shared-connections). |
 | raw_tag_type_bytes | R | Tag | byte buffer | Copies the raw tag type information into the passed byte buffer.  Only for use with the new function `plc_tag_get_byte_array_attribute()` |
-| raw_tag_type_bytes.length | R | Tag | integer | Returns the size of the tag raw type information in bytes.  Use this to determine how big your buffer needs to be. |
-| read_cache_ms | R/W | Tag | integer | Get or set the amount of time to cache read results, in milliseconds. |
-| size | R | Tag | integer | Get the size in bytes used by the tag.  Duplicates the functionality of `plc_tag_get_size()` |
+| raw_tag_type_bytes.length | R | Tag | integer | **Deprecated**, use `plc_tag_get_attribute_size(tag, "raw_tag_type_bytes")`.  Returns the size of the tag raw type information in bytes. |
+| read_cache_ms | R/W | Tag | integer | Get or set the amount of time to cache read results, in milliseconds.  See [Read Caching](#read-caching). |
+| size | R/W | Tag | integer | The size in bytes of the tag's data buffer.  Reading it is the same as `plc_tag_get_size()`; setting it resizes the buffer, the same as `plc_tag_set_size()`.  A set returns `PLCTAG_ERR_BUSY` while a read or write is in flight, `PLCTAG_ERR_BAD_PARAM` for a negative size, and `PLCTAG_ERR_UNSUPPORTED` on tags whose buffer cannot be resized (Modbus, system). |
 | version_major | R | Library | integer | Get the major version of the library version.  E.g. if the library is version 2.1.5, the attribute will return 2. |
 | version_minor | R | Library | integer | Get the minor version of the library.   If the library is version 2.1.5, this will return 1. |
 | version_patch | R | Library | integer | Get the patch version of the library.   If the library is version 2.1.5, this will return 5. |
+| write_pad_alignment_bytes | R | Tag | integer | The write padding alignment the tag was created with: 1, 2 or 4.  See [Tag String Attributes](Tag-String-Attributes). |
 
 ### Connection Status
 
@@ -788,6 +856,62 @@ The returned value will be one of the `plc_tag_conn_status_t` enum values:
 - `PLCTAG_CONN_STATUS_ERR_WAIT` (5) - Waiting to retry after error
 
 This attribute is read-only and can be queried at any time after tag creation. It is useful for determining the current state of the connection to the PLC and can be used in conjunction with callbacks to monitor connection lifecycle events.
+
+The attribute is supported for AB EIP, Omron and Modbus TCP tags.  System tags (`make=system`) do not implement it and return the default value passed by the caller.
+
+If the tag does not yet have a session or connection, the attribute returns `PLCTAG_CONN_STATUS_DOWN` rather than an error.  A session that has not been created yet is therefore indistinguishable from one that is genuinely down.
+
+### Connection Statistics
+
+**These statistics are for information only.**  Any of them can change meaning or be removed in a later release, with no deprecation period.  Show or log them; do not make an application's behavior depend on them.
+
+An `@connection` tag reports statistics about its connection (AB EIP, Omron and Modbus TCP).  They belong to the connection, not the tag: every `@connection` tag on a connection sees the same values, and "since the connection was created" counts from before the `@connection` tag existed.  A data tag returns the default for all of them.  All are read only.
+
+Read the 32-bit ones with `plc_tag_get_int_attribute()` and the 64-bit ones with `plc_tag_get_int64_attribute()`.  Each getter returns its default for the other width.
+
+```c
+int32_t conn = plc_tag_create_from_tag(data_tag, "name=@connection", NULL, NULL, 5000);
+int64_t sent = plc_tag_get_int64_attribute(conn, "requests_sent", -1);
+int32_t reconnects = plc_tag_get_int_attribute(conn, "connect_count", 0) - 1;
+```
+
+Reading a statistic never waits on the connection's IO thread.  Each value is read on its own, so two values read one after the other can come from slightly different moments.  "Since connect" values restart at each connect; a read made during a connect can include a few requests from the old connection.  If every tag on a connection is destroyed, the connection is freed and its statistics start again with the next one.
+
+| Attribute | Type | Meaning |
+|---|---|---|
+| connection_age_ms | int64 | Milliseconds since the connection was created. |
+| connected_time_ms | int64 | Milliseconds since the latest connect; 0 while not connected. |
+| connect_count | int32 | Successful connects, the first included.  Reconnects are this minus 1. |
+| connect_failure_count | int32 | Connect attempts that failed before the connection came up. |
+| idle_disconnect_count | int32 | Disconnects after `connection_inactivity_timeout_ms` with nothing to do. |
+| retry_delay_ms | int32 | The latest wait before reconnecting after an error. |
+| retry_wait_left_ms | int32 | Milliseconds left of that wait while it runs; 0 otherwise. |
+| tag_count | int32 | Tags using the connection, `@connection` tags included.  Drops shortly after a destroy, as the library frees tags on its own thread. |
+| requests_sent | int64 | Packets sent since the connection was created, connection setup included.  A packed request counts once. |
+| requests_sent_since_connect | int64 | Packets sent since the latest connect. |
+| responses_received | int64 | Replies received since the connection was created. |
+| responses_received_since_connect | int64 | Replies received since the latest connect. |
+| bytes_sent | int64 | Bytes written to the socket since the connection was created. |
+| bytes_sent_since_connect | int64 | Bytes written since the latest connect. |
+| bytes_received | int64 | Bytes read from the socket since the connection was created. |
+| bytes_received_since_connect | int64 | Bytes read since the latest connect. |
+| tag_ops_completed | int64 | Tag reads and writes completed; each tag in a packed request counts. |
+| tag_ops_completed_since_connect | int64 | Tag reads and writes completed since the latest connect. |
+| request_timeouts | int64 | Requests that got no reply in time.  AB EIP and Omron only; always 0 on Modbus. |
+| error_responses | int64 | Replies with a CIP or Modbus error status.  CIP status 0x06, a partial transfer, is not an error. |
+| requests_in_flight | int32 | Requests sent and not yet answered.  On Modbus it is updated once per pass of the connection's thread. |
+| response_time_us | int32 | The latest request's round trip, in microseconds. |
+| response_time_avg_us | int32 | Average round trip since the latest connect, each new request weighted 1/8. |
+| response_time_min_us | int32 | Shortest round trip since the latest connect. |
+| response_time_max_us | int32 | Longest round trip since the latest connect. |
+
+AB EIP and Omron `@connection` tags also report the open Forward Open, for information only like the statistics above.  All three are 0 while the connection is down, and on a connection that does not use connected messaging (it never sends a Forward Open).
+
+| Attribute | Type | Meaning |
+|---|---|---|
+| forward_open_size | int32 | The connection size the PLC accepted. |
+| connection_id_ot | int64 | The O->T connection ID the PLC assigned; requests carry it. |
+| connection_id_to | int64 | The T->O connection ID; replies carry it.  It changes on every reconnect. |
 
 ## Debugging
 
