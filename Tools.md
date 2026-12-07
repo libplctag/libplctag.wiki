@@ -105,6 +105,6 @@ get_identity --tag=<tag string>
 
 | Option | Meaning |
 | --- | --- |
-| `--tag=<tag string>` | **Required.** An `@identity` tag string.  Add `path` to reach a module in a chassis. |
+| `--tag=<tag string>` | **Required.** An `@identity` tag string.  Add `path` / `Path` to reach a module in a chassis. |
 
 Example: `get_identity '--tag=protocol=ab_eip&gateway=192.168.1.42&plc=generic&path=1,2&name=@identity'`

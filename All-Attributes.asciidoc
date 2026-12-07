@@ -5,77 +5,77 @@ as of the 2.7.3 release.
 
 == Index
 
-* <<allow_packing>>
-* <<allow_field_resize>>
-* <<auto_sync_read_ms>>
-* <<auto_sync_write_ms>>
-* <<bit_num>>
-* <<conn_only_use_old_forward_open>>
-* <<connection_group_id>>
-* <<connection_inactivity_timeout_ms>>
-* <<connection_retry_max_delay_ms>>
-* <<connection_status>>
-* <<data_format>>
-* <<debug>>
-* <<destroy_tag_after_idle_sec>>
-* <<elem_count>>
-* <<elem_size>>
-* <<find_or_create_tag>>
-* <<float32_byte_order>>
-* <<float64_byte_order>>
-* <<gateway>>
-* <<gateway_port>>
-* <<int16_byte_order>>
-* <<int32_byte_order>>
-* <<int64_byte_order>>
-* <<io_events>>
-* <<max_requests_in_flight>>
-* <<name>>
-* <<plc>>
-* <<path>>
-* <<protocol>>
-* <<read_cache_ms>>
-* <<share_session>>
-* <<str_count_word_bytes>>
-* <<str_is_byte_swapped>>
-* <<str_is_counted>>
-* <<str_is_fixed_length>>
-* <<str_is_zero_terminated>>
-* <<str_max_capacity>>
-* <<str_pad_bytes>>
-* <<str_total_length>>
-* <<use_connected_msg>>
-* <<write_pad_alignment_bytes>>
+* <<allow_packing>> / <<allow_packing,AllowPacking>>
+* <<allow_field_resize>> / <<allow_field_resize,AllowFieldResize>>
+* <<auto_sync_read_ms>> / <<auto_sync_read_ms,AutoSyncReadMs>>
+* <<auto_sync_write_ms>> / <<auto_sync_write_ms,AutoSyncWriteMs>>
+* <<bit_num>> / <<bit_num,BitNum>>
+* <<conn_only_use_old_forward_open>> / <<conn_only_use_old_forward_open,ConnOnlyUseOldForwardOpen>>
+* <<connection_group_id>> / <<connection_group_id,ConnectionGroupId>>
+* <<connection_inactivity_timeout_ms>> / <<connection_inactivity_timeout_ms,ConnectionInactivityTimeoutMs>>
+* <<connection_retry_max_delay_ms>> / <<connection_retry_max_delay_ms,ConnectionRetryMaxDelayMs>>
+* <<connection_status>> / <<connection_status,ConnectionStatus>>
+* <<data_format>> / <<data_format,DataFormat>>
+* <<debug>> / <<debug,Debug>>
+* <<destroy_tag_after_idle_sec>> / <<destroy_tag_after_idle_sec,DestroyTagAfterIdleSec>>
+* <<elem_count>> / <<elem_count,ElemCount>>
+* <<elem_size>> / <<elem_size,ElemSize>>
+* <<find_or_create_tag>> / <<find_or_create_tag,FindOrCreateTag>>
+* <<float32_byte_order>> / <<float32_byte_order,Float32ByteOrder>>
+* <<float64_byte_order>> / <<float64_byte_order,Float64ByteOrder>>
+* <<gateway>> / <<gateway,Gateway>>
+* <<gateway_port>> / <<gateway_port,GatewayPort>>
+* <<int16_byte_order>> / <<int16_byte_order,Int16ByteOrder>>
+* <<int32_byte_order>> / <<int32_byte_order,Int32ByteOrder>>
+* <<int64_byte_order>> / <<int64_byte_order,Int64ByteOrder>>
+* <<io_events>> / <<io_events,IoEvents>>
+* <<max_requests_in_flight>> / <<max_requests_in_flight,MaxRequestsInFlight>>
+* <<name>> / <<name,Name>>
+* <<plc>> / <<plc,Plc>>
+* <<path>> / <<path,Path>>
+* <<protocol>> / <<protocol,Protocol>>
+* <<read_cache_ms>> / <<read_cache_ms,ReadCacheMs>>
+* <<share_session>> / <<share_session,ShareSession>>
+* <<str_count_word_bytes>> / <<str_count_word_bytes,StrCountWordBytes>>
+* <<str_is_byte_swapped>> / <<str_is_byte_swapped,StrIsByteSwapped>>
+* <<str_is_counted>> / <<str_is_counted,StrIsCounted>>
+* <<str_is_fixed_length>> / <<str_is_fixed_length,StrIsFixedLength>>
+* <<str_is_zero_terminated>> / <<str_is_zero_terminated,StrIsZeroTerminated>>
+* <<str_max_capacity>> / <<str_max_capacity,StrMaxCapacity>>
+* <<str_pad_bytes>> / <<str_pad_bytes,StrPadBytes>>
+* <<str_total_length>> / <<str_total_length,StrTotalLength>>
+* <<use_connected_msg>> / <<use_connected_msg,UseConnectedMsg>>
+* <<write_pad_alignment_bytes>> / <<write_pad_alignment_bytes,WritePadAlignmentBytes>>
 
 == Changes in 2.7.3
 
 New attributes:
 
-* <<find_or_create_tag>> - return the existing tag for the same tag string.
-* <<destroy_tag_after_idle_sec>> - destroy a tag after it goes this long without a read or write.
-* <<connection_retry_max_delay_ms>> - cap the wait between reconnect attempts.
-* <<data_format>> - `+json+` makes `+@tags+` and `+@udt/nnn+` return JSON.
-* <<write_pad_alignment_bytes>> - replaces `+str_pad_to_multiple_bytes_EXPERIMENTAL+`, which is removed.
+* <<find_or_create_tag>> / <<find_or_create_tag,FindOrCreateTag>> - return the existing tag for the same tag string.
+* <<destroy_tag_after_idle_sec>> / <<destroy_tag_after_idle_sec,DestroyTagAfterIdleSec>> - destroy a tag after it goes this long without a read or write.
+* <<connection_retry_max_delay_ms>> / <<connection_retry_max_delay_ms,ConnectionRetryMaxDelayMs>> - cap the wait between reconnect attempts.
+* <<data_format>> / <<data_format,DataFormat>> - `+json+` makes `+@tags+` and `+@udt/nnn+` return JSON.
+* <<write_pad_alignment_bytes>> / <<write_pad_alignment_bytes,WritePadAlignmentBytes>> - replaces `+str_pad_to_multiple_bytes_EXPERIMENTAL+`, which is removed.
 
 Changed attributes:
 
 * All attribute names ignore case and `+_+`: `+elem_count+`, `+ElemCount+` and `+ELEM_COUNT+` are the same.
-* <<connection_inactivity_timeout_ms>>, <<connection_retry_max_delay_ms>> and <<max_requests_in_flight>> take the latest value given: from the tag string of any tag that creates or joins the connection, or from a set through any of its tags or an `+@connection+` tag, at any time.
-* <<plc>> is optional for CIP devices; without it the library reads the device's Identity object.
-* <<allow_packing>>, <<conn_only_use_old_forward_open>> and <<io_events>> can be set at any time.  <<conn_only_use_old_forward_open>> is a connection setting, like <<connection_inactivity_timeout_ms>>.
-* <<use_connected_msg>> is part of shared connection matching when <<plc>> is given.
-* <<share_session>> is deprecated and logs a warning; use <<connection_group_id>>.
-* The data-encoding attributes (`+str_*+`, the byte orders and <<write_pad_alignment_bytes>>) are copied from the source tag by `+plc_tag_create_from_tag()+`; the new tag's string can override them.
+* <<connection_inactivity_timeout_ms>> / <<connection_inactivity_timeout_ms,ConnectionInactivityTimeoutMs>>, <<connection_retry_max_delay_ms>> / <<connection_retry_max_delay_ms,ConnectionRetryMaxDelayMs>> and <<max_requests_in_flight>> / <<max_requests_in_flight,MaxRequestsInFlight>> take the latest value given: from the tag string of any tag that creates or joins the connection, or from a set through any of its tags or an `+@connection+` tag, at any time.
+* <<plc>> / <<plc,Plc>> is optional for CIP devices; without it the library reads the device's Identity object.
+* <<allow_packing>> / <<allow_packing,AllowPacking>>, <<conn_only_use_old_forward_open>> / <<conn_only_use_old_forward_open,ConnOnlyUseOldForwardOpen>> and <<io_events>> / <<io_events,IoEvents>> can be set at any time.  <<conn_only_use_old_forward_open>> / <<conn_only_use_old_forward_open,ConnOnlyUseOldForwardOpen>> is a connection setting, like <<connection_inactivity_timeout_ms>> / <<connection_inactivity_timeout_ms,ConnectionInactivityTimeoutMs>>.
+* <<use_connected_msg>> / <<use_connected_msg,UseConnectedMsg>> is part of shared connection matching when <<plc>> / <<plc,Plc>> is given.
+* <<share_session>> / <<share_session,ShareSession>> is deprecated and logs a warning; use <<connection_group_id>> / <<connection_group_id,ConnectionGroupId>>.
+* The data-encoding attributes (`+str_*+`, the byte orders and <<write_pad_alignment_bytes>> / <<write_pad_alignment_bytes,WritePadAlignmentBytes>>) are copied from the source tag by `+plc_tag_create_from_tag()+`; the new tag's string can override them.
 
-Readable after create for the first time: <<plc>>, <<gateway>>, <<path>>, <<use_connected_msg>>, <<allow_packing>>, <<connection_group_id>>, <<conn_only_use_old_forward_open>>, the `+str_*+` attributes and the byte orders.  See `+plc_tag_get_attribute_size()+` in link:API[API] for sizing the buffer of a string attribute.
+Readable after create for the first time: <<plc>> / <<plc,Plc>>, <<gateway>> / <<gateway,Gateway>>, <<path>> / <<path,Path>>, <<use_connected_msg>> / <<use_connected_msg,UseConnectedMsg>>, <<allow_packing>> / <<allow_packing,AllowPacking>>, <<connection_group_id>> / <<connection_group_id,ConnectionGroupId>>, <<conn_only_use_old_forward_open>> / <<conn_only_use_old_forward_open,ConnOnlyUseOldForwardOpen>>, the `+str_*+` attributes and the byte orders.  See `+plc_tag_get_attribute_size()+` in link:API[API] for sizing the buffer of a string attribute.
 
-Documented for the first time: <<bit_num>>, <<conn_only_use_old_forward_open>>, <<gateway_port>> and <<protocol>>.
+Documented for the first time: <<bit_num>> / <<bit_num,BitNum>>, <<conn_only_use_old_forward_open>> / <<conn_only_use_old_forward_open,ConnOnlyUseOldForwardOpen>>, <<gateway_port>> / <<gateway_port,GatewayPort>> and <<protocol>> / <<protocol,Protocol>>.
 
 == Attribute Descriptions
 
 The following is a key for the columns:
 
-* Name - the name of the attribute, in snake case and in camel case.  Names ignore case and `+_+`, so either spelling works in a tag string and in the attribute functions.  A one-word name has one spelling.
+* Name - the name of the attribute, in snake case and in camel case.  Names ignore case and `+_+`, so either spelling works in a tag string and in the attribute functions.
 * Category - the general category of control in which the attribute belongs.
 ** *Form* - attributes that control the format or layout of specific
 data types.
@@ -250,11 +250,11 @@ Supported for AB EIP, Omron and Modbus TCP tags only. System tags (`+make=system
 A tag that does not yet have a session or connection returns `+PLCTAG_CONN_STATUS_DOWN+` rather than an error, so a not-yet-created session is indistinguishable from a session that is genuinely down.
 
 
-.3+|[[cpu]]#*cpu*# |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*
+.3+|[[cpu]]#*cpu*# / #*Cpu*# |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*
 
 |Func |Str |EIP |Req |Create |WO
 
-6+|#*Deprecated*# See the <<plc>> attribute for replacement. Determines the type of the PLC.
+6+|#*Deprecated*# See the <<plc>> / <<plc,Plc>> attribute for replacement. Determines the type of the PLC.
 
 
 .3+|[[data_format]]data_format / DataFormat |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*
@@ -268,7 +268,7 @@ A tag that does not yet have a session or connection returns `+PLCTAG_CONN_STATU
  +
 Either value in any case.  Any other value fails the create with `+PLCTAG_ERR_BAD_PARAM+`, and every other kind of tag, on every protocol, fails with `+PLCTAG_ERR_UNSUPPORTED+`.  See link:Special-Tags#data_formatjson[Special Tags] for the JSON.
 
-.3+|[[debug]]debug |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*
+.3+|[[debug]]debug / Debug |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*
 
 |Misc |Int |All |Opt |Always |RW
 
@@ -286,7 +286,7 @@ debugging level. Debug levels are: +
 
 |Func |Int |All |Opt |Always |RW
 
-6+|Destroy the tag after this many seconds with no read or write.  0 (the default) is off, 1 to 9 are refused (`+PLCTAG_ERR_OUT_OF_BOUNDS+`), 10 is the minimum.  The end of each read or write restarts the count; a runtime write restarts it from now.  When it runs out, the tag is destroyed as by `+plc_tag_destroy()+`: a callback gets `+PLCTAG_EVENT_DESTROYED+` with `+PLCTAG_STATUS_OK+`, and later calls with the handle return `+PLCTAG_ERR_NOT_FOUND+`.  Cannot be used with `+auto_sync_read_ms+` or `+auto_sync_write_ms+`: `+PLCTAG_ERR_BAD_PARAM+` at create, `+PLCTAG_ERR_NOT_ALLOWED+` at runtime.  A destroy does not reconnect an idle connection.  Refused on system and `+@connection+` tags: `+PLCTAG_ERR_BAD_PARAM+` at create, `+PLCTAG_ERR_NOT_ALLOWED+` at runtime.
+6+|Destroy the tag after this many seconds with no read or write.  0 (the default) is off, 1 to 9 are refused (`+PLCTAG_ERR_OUT_OF_BOUNDS+`), 10 is the minimum.  The end of each read or write restarts the count; a runtime write restarts it from now.  When it runs out, the tag is destroyed as by `+plc_tag_destroy()+`: a callback gets `+PLCTAG_EVENT_DESTROYED+` with `+PLCTAG_STATUS_OK+`, and later calls with the handle return `+PLCTAG_ERR_NOT_FOUND+`.  Cannot be used with `+auto_sync_read_ms+` / `+AutoSyncReadMs+` or `+auto_sync_write_ms+` / `+AutoSyncWriteMs+`: `+PLCTAG_ERR_BAD_PARAM+` at create, `+PLCTAG_ERR_NOT_ALLOWED+` at runtime.  A destroy does not reconnect an idle connection.  Refused on system and `+@connection+` tags: `+PLCTAG_ERR_BAD_PARAM+` at create, `+PLCTAG_ERR_NOT_ALLOWED+` at runtime.
 
 .3+|[[elem_count]]elem_count / ElemCount |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*
 
@@ -316,7 +316,7 @@ UDT description tag types.
 
 |Func |Int |All |Opt |Create |RW
 
-6+|Return the same tag for the same tag string.  `+1+` turns it on; `+0+` or no attribute is off; any other value is refused (`+PLCTAG_ERR_BAD_PARAM+`).  With `+1+`, a create whose attribute string matches a live tag also created with `+find_or_create_tag=1+` returns that tag's handle instead of making a new tag.  The strings match when they have the same attributes in the same order with the same values, byte for byte.  Attribute names are compared ignoring case, `+_+` and the spaces around them, so `+elem_count=1+` and `+ElemCount=1+` match; values, and the order of the attributes, must be exactly the same, and `+find_or_create_tag=1+` must be in both strings.  A create that finds a tag still being created waits for it with its own timeout.  A tag whose create failed is not returned; the next create makes a new one.  All holders share one tag: its data, its runtime attributes and its destroy.  `+plc_tag_destroy()+` by any holder destroys it for all; their later calls return `+PLCTAG_ERR_NOT_FOUND+`.  Once it is destroyed, by a holder, by <<destroy_tag_after_idle_sec>> or by `+plc_tag_shutdown()+`, the old handle never works again: the next create with the same string makes a new tag with a new handle, and each holder must create again to get it.  See link:API#sharing-a-tag-handle[Sharing a Tag Handle] for an example.  A create with a callback (`+plc_tag_create_ex()+`) that finds a tag registers the callback on it as `+plc_tag_register_callback_ex()+` does: if the tag already has a callback, the create fails with `+PLCTAG_ERR_DUPLICATE+`.  To change the callback, call `+plc_tag_unregister_callback()+` first.  Cannot be used with `+plc_tag_create_from_tag()+`: `+PLCTAG_ERR_NOT_ALLOWED+`.  Read only after create.
+6+|Return the same tag for the same tag string.  `+1+` turns it on; `+0+` or no attribute is off; any other value is refused (`+PLCTAG_ERR_BAD_PARAM+`).  With `+1+`, a create whose attribute string matches a live tag also created with `+find_or_create_tag=1+` returns that tag's handle instead of making a new tag.  The strings match when they have the same attributes in the same order with the same values, byte for byte.  Attribute names are compared ignoring case, `+_+` and the spaces around them, so `+elem_count=1+` and `+ElemCount=1+` match; values, and the order of the attributes, must be exactly the same, and `+find_or_create_tag=1+` must be in both strings.  A create that finds a tag still being created waits for it with its own timeout.  A tag whose create failed is not returned; the next create makes a new one.  All holders share one tag: its data, its runtime attributes and its destroy.  `+plc_tag_destroy()+` by any holder destroys it for all; their later calls return `+PLCTAG_ERR_NOT_FOUND+`.  Once it is destroyed, by a holder, by <<destroy_tag_after_idle_sec>> / <<destroy_tag_after_idle_sec,DestroyTagAfterIdleSec>> or by `+plc_tag_shutdown()+`, the old handle never works again: the next create with the same string makes a new tag with a new handle, and each holder must create again to get it.  See link:API#sharing-a-tag-handle[Sharing a Tag Handle] for an example.  A create with a callback (`+plc_tag_create_ex()+`) that finds a tag registers the callback on it as `+plc_tag_register_callback_ex()+` does: if the tag already has a callback, the create fails with `+PLCTAG_ERR_DUPLICATE+`.  To change the callback, call `+plc_tag_unregister_callback()+` first.  Cannot be used with `+plc_tag_create_from_tag()+`: `+PLCTAG_ERR_NOT_ALLOWED+`.  Read only after create.
 
 .3+|[[float32_byte_order]]float32_byte_order / Float32ByteOrder |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*
 
@@ -340,7 +340,7 @@ Allen-Bradley PLCs. Word swapping can be done using this. E.g.
 `+32017654+` for word swapped little-endian.
 
 
-.3+|[[gateway]]gateway |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*
+.3+|[[gateway]]gateway / Gateway |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*
 
 |Func |Str |Modbus EIP |Req |Create |RW
 
@@ -348,13 +348,13 @@ Allen-Bradley PLCs. Word swapping can be done using this. E.g.
 what host name or IP address to use for the PLC or the gateway to the
 PLC in the case that the PLC is remote and bridging is used. Can have an
 optional port at the end, e.g. `+gateway=10.1.2.3:502+` where the
-`+:502+` part specifies the port.  The port defaults to `+44818+` for EIP/CIP PLCs and `+502+` for Modbus devices.  Reading it back returns the host name or address without the port; on EIP, read the port with *_gateway_port_*.
+`+:502+` part specifies the port.  The port defaults to `+44818+` for EIP/CIP PLCs and `+502+` for Modbus devices.  Reading it back returns the host name or address without the port; on EIP, read the port with *_gateway_port_* / *_GatewayPort_*.
 
 .3+|[[gateway_port]]gateway_port / GatewayPort |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*
 
 |Misc |Int |EIP |Opt |Always |RO
 
-6+|The TCP port this tag's session connects to: the port given in *_gateway_*, or `+44818+`.  It is not a tag string attribute.
+6+|The TCP port this tag's session connects to: the port given in *_gateway_* / *_Gateway_*, or `+44818+`.  It is not a tag string attribute.
 
 .3+|[[int16_byte_order]]int16_byte_order / Int16ByteOrder |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*
 
@@ -412,7 +412,7 @@ it applies at once.  Lowered, no new request is sent until the requests already 
 drop below the new limit, so for a moment more may be in flight than the setting.
 
 
-.3+|[[name]]name |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*
+.3+|[[name]]name / Name |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*
 
 |Func |Str |All |Opt |Create |WO
 
@@ -427,7 +427,7 @@ mySpecialUDTArray[10].flags.4 Note the special notation to get a single bit, in 
 `+@tags+` This is a special tag that gets the tag listing from the PLC as its payload. +
 `+@udt/nnn+` This is a special tag that gets a UDT definition from the PLC where `+nnn+` is the UDT instance ID. +
 `+@raw+` This tag provides a raw CIP request as a payload. Any normal CIP command can be placed into the tag data.   Sending is done with `+plc_tag_write()+`. +
-`+@connection+` This is a special tag that monitors the lifecycle of the PLC session/connection. It carries no PLC data and fires callback events when the connection state changes. See the <<connection_status>> and <<io_events>> attributes. +
+`+@connection+` This is a special tag that monitors the lifecycle of the PLC session/connection. It carries no PLC data and fires callback events when the connection state changes. See the <<connection_status>> / <<connection_status,ConnectionStatus>> and <<io_events>> / <<io_events,IoEvents>> attributes. +
 `+@identity+` This is a special tag that returns the PLC's CIP identity information as its payload. +
  +
 For PCCC-based PLCs, examples include `+N7:4+`,
@@ -446,7 +446,7 @@ must be greater than or equal to zero and less than or equal to 65535. +
 Modbus examples: `+co21+` - coil 21, `+di22+` - discrete input 22, `+hr66+` - holding register 66, `+ir64000+` - input register 64000.
 
 
-.3+|[[plc]]plc |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*
+.3+|[[plc]]plc / Plc |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*
 
 |Func |Str |EIP |Opt |Create |RW
 
@@ -476,7 +476,7 @@ micrologix - *preferred* Tell the library that this tag is in a Micrologix PLC. 
 omron-njnx - *preferred* Tell the library that this tag is in an Omron NJ/NX PLC.
 
 
-.3+|[[path]]path |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*
+.3+|[[path]]path / Path |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*
 
 |Func |Str |Modbus EIP |Opt |Create |RW
 
@@ -493,7 +493,7 @@ bridge to other units. Example: `+path=4+` for accessing device unit ID 4. +
 Reading it back returns the encoded CIP path bytes on EIP and the unit ID as an integer on Modbus.
 
 
-.3+|[[protocol]]protocol |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*
+.3+|[[protocol]]protocol / Protocol |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*
 
 |Func |Str |All |Req |Create |WO
 
@@ -510,7 +510,7 @@ Reading it back returns the encoded CIP path bytes on EIP and the unit ID as an 
 
 |Misc |Int |AB EIP |Opt |Create |WO
 
-6+|*Deprecated.* Superseded by *_connection_group_id_*, which does the same thing with more control. Using it logs a warning at the `+WARN+` debug level. A boolean (1 for true, 0 for false) determining whether the tag shares an underlying PLC session with other tags using the same gateway and path. Defaults to 1 (true). Give tags different *_connection_group_id_* values instead of setting this to 0. +
+6+|*Deprecated.* Superseded by *_connection_group_id_* / *_ConnectionGroupId_*, which does the same thing with more control. Using it logs a warning at the `+WARN+` debug level. A boolean (1 for true, 0 for false) determining whether the tag shares an underlying PLC session with other tags using the same gateway and path. Defaults to 1 (true). Give tags different *_connection_group_id_* / *_ConnectionGroupId_* values instead of setting this to 0. +
  +
 
 
@@ -521,7 +521,7 @@ Reading it back returns the encoded CIP path bytes on EIP and the unit ID as an 
 6+|Defines the word
 size for counted strings. Defaults are set per PLC type. AB Logix PLCs
 default to 4. AB PCCC PLCs default to 2. Must be used with
-*_str_is_counted_*.
+*_str_is_counted_* / *_StrIsCounted_*.
 
 
 .3+|[[str_is_byte_swapped]]str_is_byte_swapped / StrIsByteSwapped |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*
@@ -541,7 +541,7 @@ default to 0 (false) and some PCCC PLCs default to 1 (true).
 6+|A boolean (1 for true,
 0 for false) determining whether strings have a count word or not.
 Defaults are set per PLC type. AB PLCs default to 1 (true). If set true,
-must be used with *_str_count_word_bytes_*.
+must be used with *_str_count_word_bytes_* / *_StrCountWordBytes_*.
 
 
 .3+|[[str_is_fixed_length]]str_is_fixed_length / StrIsFixedLength |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*
@@ -590,7 +590,7 @@ PCCC PLCs default to 0.
 
 6+|A positive integer
 value determining the total number of bytes used in the tag buffer by a
-string. Must be used with *_str_is_fixed_length_*. Defaults are set per
+string. Must be used with *_str_is_fixed_length_* / *_StrIsFixedLength_*. Defaults are set per
 PLC type. AB Logix PLCs default to 88. AB PCCC PLCs default to 84.
 
 

@@ -33,7 +33,7 @@ name=Program:MainProgram.@tags
 
 This special tag retrieves the tag listing from the PLC.  `@tags` lists the controller tags; `Program:X.@tags` lists the tags of program `X` (Logix only).  Omron has no programs: its `@tags` lists the user variables and then the system variables.
 
-After a successful read, the tag data buffer contains a packed array of tag descriptors, one per tag, and `elem_count` is the number of descriptors.  Each descriptor is:
+After a successful read, the tag data buffer contains a packed array of tag descriptors, one per tag, and `elem_count` / `ElemCount` is the number of descriptors.  Each descriptor is:
 
 | Bytes | Field |
 |---|---|
@@ -75,7 +75,7 @@ name=@tags&data_format=json
 name=@udt/42&data_format=json
 ```
 
-`data_format` is `raw` (the default, the layouts above) or `json`, in any case.  Any other value fails the create with `PLCTAG_ERR_BAD_PARAM`, and every other kind of tag, on every protocol, fails with `PLCTAG_ERR_UNSUPPORTED`.  The JSON is the same for every PLC type.  After a read, `plc_tag_get_size()` is the length of the JSON text, which has no terminating zero, and `elem_count` stays the number of entries.
+`data_format` / `DataFormat` is `raw` (the default, the layouts above) or `json`, in any case.  Any other value fails the create with `PLCTAG_ERR_BAD_PARAM`, and every other kind of tag, on every protocol, fails with `PLCTAG_ERR_UNSUPPORTED`.  The JSON is the same for every PLC type.  After a read, `plc_tag_get_size()` is the length of the JSON text, which has no terminating zero, and `elem_count` / `ElemCount` stays the number of entries.
 
 `@tags`:
 
@@ -107,7 +107,7 @@ A Logix BOOL array lists as type DWORD (`"code":211`) with a 4-byte element for 
 
 - A controller `@tags` with `data_format=json` also lists every program's tags, named `Program:X.Tag`.  A program the PLC will not list is left out, with a warning in the debug log.  With `raw` it does not list programs.
 - `type` is `{"kind":"udt","udt_id":N}` for a structure, or `{"kind":"atomic","code":N,"name":"DINT"}` (`name` is `null` for a code without one).  `kind` is `"system"` for either when the system bit is set.
-- `tag_string` creates a handle to the whole tag: `protocol`, `gateway` and `path` come from the `@tags` tag's own string, `plc` is the PLC type (found with Identity when it was not given), and `elem_count` is the product of the dimensions.
+- `tag_string` creates a handle to the whole tag: `protocol` / `Protocol`, `gateway` / `Gateway` and `path` / `Path` come from the `@tags` tag's own string, `plc` / `Plc` is the PLC type (found with Identity when it was not given), and `elem_count` / `ElemCount` is the product of the dimensions.
 
 `@udt/nnn`:
 
@@ -148,7 +148,7 @@ The `@connection` tag monitors the lifecycle of the underlying TCP/IP session to
 
 ### Creating a Connection Tag
 
-A connection tag is created with the same attribute string used for data tags, replacing only the `name` value:
+A connection tag is created with the same attribute string used for data tags, replacing only the `name` / `Name` value:
 
 ```c
 int32_t conn_tag = plc_tag_create_ex(
@@ -218,12 +218,12 @@ A connection tag reads and sets the settings of the connection it watches with `
 
 | Attribute | Protocols |
 | --------- | --------- |
-| `connection_status` | AB EIP, Omron, Modbus TCP (read only) |
-| `connection_inactivity_timeout_ms` | AB EIP, Omron, Modbus TCP |
-| `connection_retry_max_delay_ms` | AB EIP, Omron, Modbus TCP |
-| `max_requests_in_flight` | Modbus TCP |
-| `conn_only_use_old_forward_open` | AB EIP, Omron |
-| `io_events` | AB EIP, Omron, Modbus TCP (this tag only, not the connection) |
+| `connection_status` / `ConnectionStatus` | AB EIP, Omron, Modbus TCP (read only) |
+| `connection_inactivity_timeout_ms` / `ConnectionInactivityTimeoutMs` | AB EIP, Omron, Modbus TCP |
+| `connection_retry_max_delay_ms` / `ConnectionRetryMaxDelayMs` | AB EIP, Omron, Modbus TCP |
+| `max_requests_in_flight` / `MaxRequestsInFlight` | Modbus TCP |
+| `conn_only_use_old_forward_open` / `ConnOnlyUseOldForwardOpen` | AB EIP, Omron |
+| `io_events` / `IoEvents` | AB EIP, Omron, Modbus TCP (this tag only, not the connection) |
 
 They can also be given in the connection tag's attribute string.  These are the same shared values a data tag on the connection reads and sets; see [Shared connections](Tag-String-Attributes#shared-connections).
 

@@ -26,7 +26,7 @@ Source: `src/examples/multithread.c`
 | Attribute | Meaning |
 |---|---|
 | `protocol=ab_eip` | Allen-Bradley EIP/CIP protocol (`ab_eip`/`ab-eip` are equivalent). |
-| `gateway` | IP (optionally `host:port`) of the PLC or the router used to reach it. |
+| `gateway` / `Gateway` | IP (optionally `host:port`) of the PLC or the router used to reach it. |
 | `path=1,0` | CIP routing path from the EtherNet/IP module to the CPU: port 1 (backplane), slot 0 (CPU slot in the chassis). |
 | `cpu=LGX` | PLC family; `LGX`/`lgx`/`logix`/`controllogix` are equivalent, deprecated in favor of `plc=`. |
 | `elem_size=4` | Bytes per element (4 for DINT). Not required on Logix-class PLCs since v2.4.0 but harmless to include. |
@@ -45,7 +45,7 @@ Source: `src/examples/README.txt`
 | `cpu=PLC5` | Tells the library to speak PCCC to a PLC/5. Preferred spelling is `plc=plc5`. |
 | `name=F8:10` | PCCC address: file type `F` (floating point), file 8, element 10. |
 | `elem_count=5` | Reads 5 consecutive floats starting at F8:10. |
-| _no `path`_ | `path` is only needed when routing through a bridge/DHRIO module. |
+| _no `path` / `Path`_ | `path` / `Path` is only needed when routing through a bridge/DHRIO module. |
 
 ### SLC 500
 
@@ -91,7 +91,7 @@ Source: `src/tests/scripts/run_simulator_tests_parallel.py`
 
 | Attribute | Meaning |
 |---|---|
-| `plc=micro800` | Micro800-family CPU. **Must not** include a `path` attribute — Micro800 has no backplane routing. |
+| `plc=micro800` | Micro800-family CPU. **Must not** include a `path` / `Path` attribute — Micro800 has no backplane routing. |
 
 ### Omron NJ/NX
 
@@ -131,7 +131,7 @@ protocol=ab-eip&gateway=127.0.0.1&path=1,0&cpu=LGX&elem_count=10&name=TestBigArr
 ```
 Source: `src/examples/simple.c`
 
-`elem_count=10` with no index on `name` reads the first 10 elements of the array tag as one block.
+`elem_count=10` with no index on `name` / `Name` reads the first 10 elements of the array tag as one block.
 
 ### Single indexed element (1-D)
 
@@ -158,7 +158,7 @@ e.g. `name=Test_Array_2x3[1][2]` — row/column indices, both zero-based, matchi
 ```
 protocol=ab-eip&gateway=127.0.0.1&path=1,0&cpu=LGX&elem_count=6&name=Test_Array_2x3
 ```
-`elem_count` = total element count across all dimensions (2×3=6).
+`elem_count` / `ElemCount` = total element count across all dimensions (2×3=6).
 
 ### 3-D array, single element / whole array
 
@@ -212,7 +212,7 @@ Source: `src/examples/strings.c` and `src/examples/README.txt` — required when
 | `str_count_word_bytes=4` | Leading length-count field is 4 bytes wide. |
 | `str_is_byte_swapped=0` | Characters are not byte-swapped within 16-bit words. |
 | `str_is_counted=1` | String has an explicit count word (vs. relying only on termination/fixed length). |
-| `str_is_fixed_length=1` | String always occupies `str_total_length` bytes regardless of content length. |
+| `str_is_fixed_length=1` | String always occupies `str_total_length` / `StrTotalLength` bytes regardless of content length. |
 | `str_is_zero_terminated=0` | Not NUL-terminated C-style. |
 | `str_max_capacity=16` | Max characters storable (here, smaller than a standard 82-byte Rockwell STRING). |
 | `str_pad_bytes=0` | No trailing padding bytes after the character data. |
@@ -266,7 +266,7 @@ protocol=ab-eip&gateway=<gw>&path=<path>&plc=ControlLogix&elem_count=<n>&name=<T
 list_tags_cip --tag="protocol=ab-eip&gateway=<gw>&path=<path>"
 ```
 
-### `@tags` on Micro800 (no `path`)
+### `@tags` on Micro800 (no `path` / `Path`)
 
 ```
 protocol=ab-eip&gateway=<gw>&plc=Micro800&name=@tags
@@ -316,10 +316,10 @@ Source: `src/tests/scripts/run_hardware_tests.sh` ("basic CIP bridging")
 | `1,0` | Third hop: port 1, slot 0 — reaches the CPU in the second chassis. |
 
 This is the general form for multi-hop CIP routing: each `port,node/address` pair
-in `path` is one more hop through a router/bridge module before reaching the
-target CPU. `gateway` is only the first device the library opens a TCP
+in `path` / `Path` is one more hop through a router/bridge module before reaching the
+target CPU. `gateway` / `Gateway` is only the first device the library opens a TCP
 connection to; everything after that is routed by the PLC's own backplane/
-network hardware using the `path` value.
+network hardware using the `path` / `Path` value.
 
 ---
 
@@ -335,7 +335,7 @@ protocol=ab_eip&gateway=192.168.1.42&plc=generic&path=1,2&name=@identity
 ```
 Source: `src/examples/get_identity.c`
 
-`@identity` works with any CIP `plc` type, and is sent over that family's connection: connected for `plc=ControlLogix`, `micro800` and `omron-njnx`, unconnected for `plc=generic` and direct PCCC PLCs.  A PCCC PLC reached over DH+ returns `PLCTAG_ERR_UNSUPPORTED`, since a DH+ node has no CIP Identity object.
+`@identity` works with any CIP `plc` / `Plc` type, and is sent over that family's connection: connected for `plc=ControlLogix`, `micro800` and `omron-njnx`, unconnected for `plc=generic` and direct PCCC PLCs.  A PCCC PLC reached over DH+ returns `PLCTAG_ERR_UNSUPPORTED`, since a DH+ node has no CIP Identity object.
 
 ```text
 protocol=ab_eip&gateway=192.168.1.42&path=1,0&plc=ControlLogix&name=@identity
@@ -383,13 +383,13 @@ Source: `src/tests/test_raw_cip/test_raw_cip.c`. Bytes written with `plc_tag_set
 
 | Attribute | Example | Meaning |
 |---|---|---|
-| `read_cache_ms` | `...&read_cache_ms=100` (`multithread_cached_read.c`) | Cache read results for 100ms; repeated reads within that window return cached data instead of re-polling the PLC. |
-| `auto_sync_read_ms` / `auto_sync_write_ms` | `...&auto_sync_read_ms=600&auto_sync_write_ms=20` (`test_auto_sync.c`) | Background auto-read every 600ms; buffered writes flushed 20ms after a local value change. |
-| `connection_group_id` | `...&name=TestBigArray&connection_group_id=%d` (`stress_rc_mem.c`) | Tags sharing the same `connection_group_id` (and same connection-identifying attributes) share one underlying PLC session/connection instead of opening a new one each. |
-| `use_connected_msg` | (AB-specific attrs, wiki) | `1`=CIP connected messaging, `0`=unconnected (UCMM). Required `1` for Micro800 and DH+ bridged links. |
-| `allow_packing` | (AB-specific attrs, wiki) | `1` (default on Logix-class PLCs) lets the library bundle multiple tags' CIP requests into one packet (`Multiple Service Packet`). |
-| `debug` | `...&debug=4` (many examples) | `0`=none .. `5`=spew; `4` (`PLCTAG_DEBUG_DETAIL`) is the common troubleshooting level. |
-| `max_requests_in_flight` | (Modbus-specific attrs, wiki) | Pipeline up to 16 outstanding Modbus requests instead of the default of 1. |
+| `read_cache_ms` / `ReadCacheMs` | `...&read_cache_ms=100` (`multithread_cached_read.c`) | Cache read results for 100ms; repeated reads within that window return cached data instead of re-polling the PLC. |
+| `auto_sync_read_ms` / `AutoSyncReadMs`, `auto_sync_write_ms` / `AutoSyncWriteMs` | `...&auto_sync_read_ms=600&auto_sync_write_ms=20` (`test_auto_sync.c`) | Background auto-read every 600ms; buffered writes flushed 20ms after a local value change. |
+| `connection_group_id` / `ConnectionGroupId` | `...&name=TestBigArray&connection_group_id=%d` (`stress_rc_mem.c`) | Tags sharing the same `connection_group_id` / `ConnectionGroupId` (and same connection-identifying attributes) share one underlying PLC session/connection instead of opening a new one each. |
+| `use_connected_msg` / `UseConnectedMsg` | (AB-specific attrs, wiki) | `1`=CIP connected messaging, `0`=unconnected (UCMM). Required `1` for Micro800 and DH+ bridged links. |
+| `allow_packing` / `AllowPacking` | (AB-specific attrs, wiki) | `1` (default on Logix-class PLCs) lets the library bundle multiple tags' CIP requests into one packet (`Multiple Service Packet`). |
+| `debug` / `Debug` | `...&debug=4` (many examples) | `0`=none .. `5`=spew; `4` (`PLCTAG_DEBUG_DETAIL`) is the common troubleshooting level. |
+| `max_requests_in_flight` / `MaxRequestsInFlight` | (Modbus-specific attrs, wiki) | Pipeline up to 16 outstanding Modbus requests instead of the default of 1. |
 
 ---
 
