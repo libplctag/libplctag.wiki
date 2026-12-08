@@ -68,11 +68,11 @@ A tag is a local reference to a region of PLC memory.  Depending on the PLC type
 
 The library provides functions to retrieve and set the values in the PLC's memory as well as many functions to extract and set specific data elements within a tag.  Note that a tag may not correspond directly to a named area in a PLC.  For instance, `MyNiftyArray[14]` with a length of 2 elements will get elements `MyNiftyTag[14]` and `MyNiftyTag[15]` from the tag `MyNiftyTag`.  Tags are referenced by an integer (32-bit) tag handle.
 
-Tag handles are designed to be very long lived.   They can live weeks or months.   In order to use the library to its full potential, it is important to note this.   Setting up and tearing down connections to a PLC are the heaviest operations possible.   They take significant time and multiple packets to handshake the connection set up.  The library automatically closes PLC connections after periods of no use (typically five seconds) and automatically reopens them when you try to do something with a tag handle.
+Tag handles are designed to be very long lived.   They can live weeks or months.   In order to use the library to its full potential, it is important to note this.   Setting up and tearing down connections to a PLC are the heaviest operations possible.   They take significant time and multiple packets to handshake the connection set up.  The library automatically closes PLC connections after periods of no use (30 seconds by default, set with `connection_inactivity_timeout_ms` / `ConnectionInactivityTimeoutMs`) and automatically reopens them when you try to do something with a tag handle.
 
 **Performance Tip:** Avoid creating and destroying tag handles often.
 
-Your program directly controls the lifetime of a handle.   It opens a handle to a PLC tag through the `plc_tag_create()` or `plc_tag_create_ex()` functions and frees the resources used with the `plc_tag_destroy()` function.   All other resources are handled internally within the library.  The limit on tag handle IDs is on the order of several hundred million.  You will likely run into system constraints such as available memory, network bandwidth and CPU long before exhausting the internal limits of the library.
+Your program directly controls the lifetime of a handle.   It opens a handle to a PLC tag through the `plc_tag_create()` or `plc_tag_create_ex()` functions and frees the resources used with the `plc_tag_destroy()` function.   All other resources are handled internally within the library.  Tag handles are positive 32-bit integers, about two billion of them.  You will likely run into system constraints such as available memory, network bandwidth and CPU long before exhausting the internal limits of the library.
 
 The lowest level of access to a tag is via the `plc_tag_read()` and `plc_tag_write()` operations.   In most cases you must explicitly call these functions to write to the PLC or read from the PLC.   There are also attributes that can be passed when creating a tag handle to make it either automatically write to the PLC when the local copy of the tag is updated or read from the PLC periodically, or both.  See the wiki page on [auto sync tag string attributes](https://github.com/libplctag/libplctag/wiki/Tag-String-Attributes#auto-sync) for more information.
 
@@ -241,7 +241,7 @@ Tags handles use internal resources and must be freed.  **DO NOT** use `free()`.
 int plc_tag_destroy(int32_t tag);
 ```
 
-**Your program is responsible for creating and destroying tags when you are done with them!**  The library will manage all internal resources, but your program is responsible for determining when to destroy a tag handle.  The library allocates tag handles in such as way as to minimize the chance that a given tag handle will be reused.
+**Your program is responsible for creating and destroying tags when you are done with them!**  The library will manage all internal resources, but your program is responsible for determining when to destroy a tag handle.  The library hands out tag handles in sequence and does not reuse a handle until it has used all of the positive 32-bit values.  It never gives out a handle that is still in use.  The sequence continues across `plc_tag_shutdown()` and restart.
 
 **Returns** an error code from above.
 
@@ -250,12 +250,14 @@ int plc_tag_destroy(int32_t tag);
 Some wrappers and systems are not able to trigger the standard POSIX or Windows functions when the library is being unloaded or the program is shutting down.   In those cases, you can call:
 
 ```c
-void plc_tag_shutdown(void);
+int32_t plc_tag_shutdown(void);
 ```
+
+**Returns** `PLCTAG_STATUS_OK`, or an error code from above.
 
 After this function returns, the library will have cleaned up all internal threads and resources.   You can immediately turn around and call `plc_tag_create()` again and the library will start up again.
 
-**Note:** you must call `plc_tag_destroy()` on all open tag handles before calling `plc_tag_shutdown()`.
+You do not need to destroy your tags first.  `plc_tag_shutdown()` destroys every tag still open: each one's callback gets `PLCTAG_EVENT_DESTROYED`, and later calls with their handles return an error.
 
 ***
 
@@ -313,7 +315,7 @@ Event callbacks have some restrictions:
     - call API functions on another tag whose callback may call API functions on this tag.  Two such callbacks running at once on different threads deadlock.
 2. The callback function _may_ be called by an internal thread in the library.  Your code is responsible for ensuring safe access to the internals of your application.   Some events will result in the callback being called in the same thread that called the underlying API function.  For instance, when your code calls plc_tag_abort(), the callback will be called in the same thread context.   If you are using asychronous calls to read and write tags, the callback will be called by one of the library's internal threads.   Do not assume either case!
 3. Callbacks are called for all seven of the entry points listed above.   The event parameter passed to the callback function tells your application which event is happening.
-4. Since callbacks can be called somewhat asynchronously, some reordering of events may happen.  This is going to be fixed in later versions of library.
+4. A single tag's events are delivered in the order they were raised.  There is no ordering guarantee between the events of different tags.
 
 Event callback functions should do as little as possible before returning and should do nothing that could block.
 
