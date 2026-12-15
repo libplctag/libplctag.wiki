@@ -387,7 +387,7 @@ Source: `src/tests/test_raw_cip/test_raw_cip.c`. Bytes written with `plc_tag_set
 | `auto_sync_read_ms` / `AutoSyncReadMs`, `auto_sync_write_ms` / `AutoSyncWriteMs` | `...&auto_sync_read_ms=600&auto_sync_write_ms=20` (`test_auto_sync.c`) | Background auto-read every 600ms; buffered writes flushed 20ms after a local value change. |
 | `connection_group_id` / `ConnectionGroupId` | `...&name=TestBigArray&connection_group_id=%d` (`stress_rc_mem.c`) | Tags sharing the same `connection_group_id` / `ConnectionGroupId` (and same connection-identifying attributes) share one underlying PLC session/connection instead of opening a new one each. |
 | `use_connected_msg` / `UseConnectedMsg` | (AB-specific attrs, wiki) | `1`=CIP connected messaging, `0`=unconnected (UCMM). Required `1` for Micro800 and DH+ bridged links. |
-| `allow_packing` / `AllowPacking` | (AB-specific attrs, wiki) | `1` (default on Logix-class PLCs) lets the library bundle multiple tags' CIP requests into one packet (`Multiple Service Packet`). |
+| `allow_packing` / `AllowPacking` | (AB-specific attrs, wiki) | `1` (default on Logix-class PLCs, except `@raw` tags from 2.7.4) lets the library bundle multiple tags' CIP requests into one packet (`Multiple Service Packet`). |
 | `debug` / `Debug` | `...&debug=4` (many examples) | `0`=none .. `5`=spew; `4` (`PLCTAG_DEBUG_DETAIL`) is the common troubleshooting level. |
 | `max_requests_in_flight` / `MaxRequestsInFlight` | (Modbus-specific attrs, wiki) | Pipeline up to 16 outstanding Modbus requests instead of the default of 1. |
 

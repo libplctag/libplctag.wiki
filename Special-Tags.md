@@ -132,6 +132,8 @@ name=@raw
 
 This special tag gives direct access to the CIP layer.  Write the raw CIP request bytes into the tag data buffer using the `plc_tag_set_raw_bytes()` function, then call `plc_tag_write()` to send the request.  The PLC's response is placed back into the tag data buffer and can be retrieved with `plc_tag_get_raw_bytes()`.
 
+From version 2.7.4 an `@raw` tag's request is sent exactly as built: `allow_packing` defaults to `0` for `@raw`, so the library never wraps the request in a Multiple Service Packet (0x0A) with other requests.  Whatever the PLC answers, including a CIP error such as `0x08` (service not supported), comes back as the response bytes.  Add `&allow_packing=1` to let the library pack the request with others; the request must then be one that can go inside a Multiple Service Packet, and if the PLC refuses the whole packet the tag gets the matching error code (for example `PLCTAG_ERR_UNSUPPORTED`) instead of response bytes.  In 2.7.3 `@raw` requests were packed by default, which could make writes to a PLC without Multiple Service Packet support time out; add `&allow_packing=0` to the attribute string on 2.7.3.
+
 **WARNING:** The `@raw` tag sends whatever bytes you provide directly to the PLC.  There is no validation.  Incorrect CIP commands can modify PLC data, disrupt connections, or cause unexpected PLC behavior.
 
 ---

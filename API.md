@@ -815,7 +815,7 @@ The following attributes are currently supported.
 |   Attribute   | R/W | Tag/Library | Type | Meaning |
 |   --:         | :-: |    :-:      | :-   |  :-     |
 | allow_field_resize / AllowFieldResize |R/W| Tag | integer | Allow the tag data buffer to be resized when a field within it changes size.  See [Tag String Attributes](Tag-String-Attributes). |
-| allow_packing / AllowPacking | R/W | Tag | integer | AB EIP and Omron.  0 sends this tag's requests alone, never packed with others; applies from its next request.  1 on a PLC type that does not pack returns `PLCTAG_ERR_NOT_ALLOWED`. |
+| allow_packing / AllowPacking | R/W | Tag | integer | AB EIP and Omron.  0 sends this tag's requests alone, never packed with others; applies from its next request.  Defaults to 0 for `@raw` tags from 2.7.4.  1 on a PLC type that does not pack returns `PLCTAG_ERR_NOT_ALLOWED`. |
 | auto_sync_read_ms / AutoSyncReadMs |R/W| Tag | integer | Read or set the auto sync interval for reading the tag value.  If this is set, the tag will automatically read the value from the PLC at approximately the interval specified.  This is a best effort. |
 | auto_sync_write_ms / AutoSyncWriteMs |R/W| Tag | integer | Read or set the auto sync delay for writing the tag value.  If this is set, the tag will automatically write the value to the PLC after the specified delay when the tag's value has been changed in the PC.  This is a best effort delay. The delay is to consolidate multiple writes if possible. |
 | bit_num / BitNum | R | Tag | integer | The bit number of a bit tag, from the tag name: `myDINTag.4` or `B3:0/4` gives 4.  Only meaningful on a bit tag.  AB EIP and Omron only. |
