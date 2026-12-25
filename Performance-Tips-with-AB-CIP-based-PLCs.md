@@ -3,7 +3,7 @@ Accessing PLCs can be difficult to do in a highly performant way.   PLCs often h
 
 For AB PLCs such as ControlLogix and CompactLogix, the key to higher performance using explicit messaging is to pack the requests into single packets and send those back and forth to the PLC.   This packing places multiple individual requests in one network packet.   The processing time of the packet is usually lower than the network latency.
 
-As of the 2.0 version of the library, tag requests will be packed automatically where possible.   Currently this means only on ControlLogix and CompactLogix.   
+As of the 2.0 version of the library, tag requests will be packed automatically where possible.   Currently this means only on ControlLogix, CompactLogix and Omron NJ/NX.   
 
 Previous versions of the library required the use of threading or highly concurrent tag use to get maximum throughput.   The 2.0 series requires a different approach.   
 

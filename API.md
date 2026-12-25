@@ -1,4 +1,4 @@
-- [C API Documentation (2.7.3 API)](#c-api-documentation-273-api)
+- [C API Documentation (2.7.4 API)](#c-api-documentation-274-api)
 	- [Tag Model](#tag-model)
 	- [Status Codes](#status-codes)
 		- [Printing Status Codes](#printing-status-codes)
@@ -50,7 +50,7 @@
 			- [Setting Module Debug Level](#setting-module-debug-level)
 			- [Getting Module Debug Level](#getting-module-debug-level)
 
-# C API Documentation (2.7.3 API)
+# C API Documentation (2.7.4 API)
 
 This page describes the C API.  Please see the examples directory in the source for code.
 
@@ -74,7 +74,7 @@ Tag handles are designed to be very long lived.   They can live weeks or months.
 
 Your program directly controls the lifetime of a handle.   It opens a handle to a PLC tag through the `plc_tag_create()` or `plc_tag_create_ex()` functions and frees the resources used with the `plc_tag_destroy()` function.   All other resources are handled internally within the library.  Tag handles are positive 32-bit integers, about two billion of them.  You will likely run into system constraints such as available memory, network bandwidth and CPU long before exhausting the internal limits of the library.
 
-The lowest level of access to a tag is via the `plc_tag_read()` and `plc_tag_write()` operations.   In most cases you must explicitly call these functions to write to the PLC or read from the PLC.   There are also attributes that can be passed when creating a tag handle to make it either automatically write to the PLC when the local copy of the tag is updated or read from the PLC periodically, or both.  See the wiki page on [auto sync tag string attributes](https://github.com/libplctag/libplctag/wiki/Tag-String-Attributes#auto-sync) for more information.
+The lowest level of access to a tag is via the `plc_tag_read()` and `plc_tag_write()` operations.   In most cases you must explicitly call these functions to write to the PLC or read from the PLC.   There are also attributes that can be passed when creating a tag handle to make it either automatically write to the PLC when the local copy of the tag is updated or read from the PLC periodically, or both.  See the wiki page on [auto sync tag string attributes](https://github.com/libplctag/libplctag/wiki/Tag-String-Attributes#optional-generic-auto-sync-attributes) for more information.
 
 ## Status Codes
 
@@ -189,9 +189,9 @@ int32_t plc_tag_create_ex(const char *attrib_str, void (*tag_callback_func)(int3
 
 `userdata`: A C void pointer value.   This will be passed to every invocation of the callback.   It is your responsibility to make sure that the pointer is always pointing to valid memory.   The library does not do anything with the pointer other than pass it back to you.  For systems such as Java that have garbage collected memory, you must only pass values that either are pinned so that the garbage collector does not move them or pass values that are not pointers.
 
-`timeout`: a value in milliseconds to wait for the tag handle creation to complete.   Most types of tags will automatically do a read before the create process is considered complete. If you use zero for the timeout value, the function may return before the underlying PLC connection is set up.  In that case you should use `plc_tag_status()` to determine when the tag handle is ready for use. Generally connections are shared, so a second tag created against a given PLC may return almost immediately if the another tag is already connected to the same PLC.
+`timeout`: a value in milliseconds.  A negative value is an error, `PLCTAG_ERR_BAD_PARAM`.  Greater than zero: the function waits up to that long for the tag handle creation to complete; if it does not, the new tag is destroyed and the function returns `PLCTAG_ERR_TIMEOUT`.   Most types of tags will automatically do a read before the create process is considered complete. Zero: the function returns the handle at once, usually before the underlying PLC connection is set up.  Use `plc_tag_status()` or the `PLCTAG_EVENT_CREATED` event to determine when the tag handle is ready for use; a tag whose create fails then stays, in error, until you destroy it. Generally connections are shared, so a second tag created against a given PLC may return almost immediately if the another tag is already connected to the same PLC.
 
-**Returns** an integer handle to a tag in most cases.  If there was an error that prevented any creation of the tag at all (i.e. no memory), a negative value will be returned.  The value will be one of the above errors.
+**Returns** an integer handle to a tag in most cases.  If there was an error that prevented any creation of the tag at all (i.e. no memory), a negative value will be returned.  The value will be one of the above errors.  With a timeout greater than zero, a create that fails for any reason returns only the error: there is no handle, and the callback is never called.  One that succeeds delivers `PLCTAG_EVENT_CREATED` before it returns.
 
 The _attrib_str_ argument depends on the protocol type.  The caller is responsible for managing the memory of the attribute string.  For tag string options see the [Tag String Attributes](https://github.com/libplctag/libplctag/wiki/Tag-String-Attributes) wiki page.
 
@@ -215,7 +215,7 @@ int32_t plc_tag_create_from_tag(int32_t src_tag_id, const char *attrib_str,
 
 `src_tag_id`: The tag handle of an existing tag.  The new tag reuses the source tag's underlying connection to the device; it does not open or look up a connection of its own.  The source can be a data tag or an `@connection` tag, and the new tag can be either too.  A source with no connection, such as a system tag, produces `PLCTAG_ERR_NOT_ALLOWED`.
 
-`attrib_str`: Additional attributes specific to the new tag (e.g. `name=MyOtherTag`).  Connection-level attributes such as `protocol` / `Protocol`, `gateway` / `Gateway`, `path` / `Path` and `plc` / `Plc` are taken from the source tag's connection and should not be repeated here.  An attribute in `attrib_str` that conflicts with the existing connection makes the create fail with `PLCTAG_ERR_BAD_PARAM`.  For example, an `@connection` tag created with `use_connected_msg=0` on a ControlLogix has an unconnected connection, and a tag created from it must also give `use_connected_msg=0`: without it the new tag asks for connected messaging, the default, and gets `PLCTAG_ERR_BAD_PARAM`.
+`attrib_str`: Additional attributes specific to the new tag (e.g. `name=MyOtherTag`).  `protocol` / `Protocol`, `gateway` / `Gateway`, `path` / `Path`, `plc` / `Plc` and `connection_group_id` / `ConnectionGroupId` come from the source tag's connection.  In `attrib_str` they are ignored, even when they name a different device.  The connection's own settings, such as `connection_inactivity_timeout_ms` / `ConnectionInactivityTimeoutMs`, are ignored there too; change them with `plc_tag_set_int_attribute()` (see [Shared connections](Tag-String-Attributes#shared-connections)).  Only `use_connected_msg` / `UseConnectedMsg` is checked: a value that does not match the connection makes the create fail with `PLCTAG_ERR_BAD_PARAM`.  For example, an `@connection` tag created with `use_connected_msg=0` on a ControlLogix has an unconnected connection, and a tag created from it must also give `use_connected_msg=0`: without it the new tag asks for connected messaging, the default, and gets `PLCTAG_ERR_BAD_PARAM`.
 
 The new tag also takes the source tag's data encoding: the byte order attributes (`int16_byte_order` / `Int16ByteOrder`, `int32_byte_order` / `Int32ByteOrder`, `int64_byte_order` / `Int64ByteOrder`, `float32_byte_order` / `Float32ByteOrder`, `float64_byte_order` / `Float64ByteOrder`), the string attributes (`str_*`) and `write_pad_alignment_bytes` / `WritePadAlignmentBytes`.  Any of them named in `attrib_str` overrides the source's value for the new tag.  These describe the device's raw data, so they are set only when a tag is created.  A tag created with `plc_tag_create()` on a connection that already has tags does not inherit them; it gets the PLC type's defaults unless its own tag string sets them.
 
@@ -223,7 +223,7 @@ The new tag also takes the source tag's data encoding: the byte order attributes
 
 `userdata`: Optional user-supplied pointer passed back to every callback invocation (may be NULL).
 
-`timeout`: Milliseconds to wait for creation (0 = return immediately).
+`timeout`: Milliseconds to wait for creation, as for `plc_tag_create()`: negative is an error, zero returns at once, greater than zero waits.
 
 **Returns** an integer handle to the new tag (>0 on success, <0 on error with a `PLCTAG_ERR_xyz` code).
 
@@ -253,7 +253,7 @@ Some wrappers and systems are not able to trigger the standard POSIX or Windows 
 int32_t plc_tag_shutdown(void);
 ```
 
-**Returns** `PLCTAG_STATUS_OK`, or an error code from above.
+**Returns** `PLCTAG_STATUS_OK`, or an error code from above.  Called from inside a tag callback or the logging callback, it does nothing and returns `PLCTAG_ERR_NOT_ALLOWED`: callbacks can run on the library's own threads, and shutdown waits for those threads to exit.
 
 After this function returns, the library will have cleaned up all internal threads and resources.   You can immediately turn around and call `plc_tag_create()` again and the library will start up again.
 
@@ -282,13 +282,17 @@ To replace a callback, unregister the old one and register the new one while the
 
 The library provides a function to register a callback on a tag.   All event types are values of the `plctag_event_t` enum.  The following events generate a call to the callback function:
 
-- PLCTAG_EVENT_CREATED (7) - The callback is called after a tag creation completes.  The final status of the creation is passed to the callback as well.  This is not as well supported in some cases, so only depend on this for normal tags and not tags like _@tags_.
-- PLCTAG_EVENT_READ_STARTED (1) - a read of the tag has been requested.  The callback is called immediately before the underlying protocol implementation is called.
-- PLCTAG_EVENT_READ_COMPLETED (2) - The callback is called after a read completes.  The final status of the read is passed to the callback as well.
-- PLCTAG_EVENT_WRITE_STARTED (3) - As with reads, the callback is called when a write is requested.   The callback can change the data in the tag and the changes will be sent to the PLC.
-- PLCTAG_EVENT_WRITE_COMPLETED (4) - The callback is called when the PLC indicates that the write has completed.  The status of the write is passed to the callback.
-- PLCTAG_EVENT_ABORTED (5) - The callback function is called when something calls plc_tag_abort() on the tag.
-- PLCTAG_EVENT_DESTROYED (6) - The callback function is called when the tag is being destroyed.   It is not safe to call any API functions on the tag at this time.  This is purely for the callback to manage any application state.
+- PLCTAG_EVENT_CREATED (7) - The tag's create has ended.  The status is the result of the create.  Raised once per tag, and not to a callback registered after the create ended.  A timed create that fails returns only its error and never calls the callback.
+- PLCTAG_EVENT_READ_STARTED (1) - A read of the tag has started: from `plc_tag_read()`, from the read cache, or automatic (`auto_sync_read_ms`).  A read refused before it starts raises this event with the error, and no READ_COMPLETED.
+- PLCTAG_EVENT_READ_COMPLETED (2) - The read has ended.  The status is its result: OK, an error, `PLCTAG_ERR_TIMEOUT`, `PLCTAG_ERR_ABORT` if it was aborted, or `PLCTAG_ERR_BUSY` if new data for an automatic write ended it.
+- PLCTAG_EVENT_WRITE_STARTED (3) - A write of the tag has started: from `plc_tag_write()` or automatic (`auto_sync_write_ms`).  Set the data before calling `plc_tag_write()`; this event is a notification, and data set in its callback is not guaranteed to be in the write.  A write refused before it starts raises this event with the error, and no WRITE_COMPLETED.
+- PLCTAG_EVENT_WRITE_COMPLETED (4) - The write has ended.  The status is its result.
+- PLCTAG_EVENT_ABORTED (5) - Deprecated and no longer raised.  An aborted read or write raises its COMPLETED event with `PLCTAG_ERR_ABORT`.
+- PLCTAG_EVENT_DESTROYED (6) - The tag is being destroyed.  This is the last event of the tag.  It is not safe to call any API functions on the tag at this time.  This is purely for the callback to manage any application state.
+
+A tag's events are delivered in the order they happen.  Delivery itself is best effort: the time between what raised an event and the callback is not fixed, and an application whose callback blocks or falls far behind can miss events.
+
+This is the behavior from version 2.7.4.  Earlier versions differ, for example in what an abort, a timeout or a read answered from the read cache raises; see the [CHANGELOG](https://github.com/libplctag/libplctag/blob/release/docs/CHANGELOG.md).
 
 In addition, connection lifecycle changes generate events with values starting at 100:
 
@@ -307,14 +311,15 @@ The second callback type allows your application to pass a pointer-sized value a
 
 Event callbacks have some restrictions:
 
-1. Do not do anything that could block!  The callback is called from within very performance-sensitive code, while the tag's internal mutex is held.  The mutex is recursive, so the callback may call API functions on its own tag, but in the callback do not:
-    - call `plc_tag_lock()` or `plc_tag_unlock()`.  If another thread holds the tag lock, this deadlocks.
+1. Do not do anything that could block!  The callback is called from within very performance-sensitive code, while the tag's internal mutex is held.  That keeps another thread from removing the callback or its user data while it runs: `plc_tag_unregister_callback()` and `plc_tag_destroy()` on another thread wait for it to return.  The mutex is recursive, so the callback may call API functions on its own tag, but in the callback do not:
+    - call `plc_tag_lock()`.  It returns `PLCTAG_ERR_NOT_ALLOWED`: it waits, with no timeout, for whoever holds the lock.
     - take an application lock that any thread holds while calling API functions on this tag.  The two lock orders are opposite and this deadlocks.  Copy what you need and hand it off without blocking instead.
     - wait for another thread that may call an API function on this tag, such as a synchronous post to a UI thread.  That is a deadlock.
-    - call `plc_tag_read()` or `plc_tag_write()` with a non-zero timeout on the same tag.  It cannot complete while the mutex is held, so it always times out.
+    - call `plc_tag_create()`, `plc_tag_create_ex()`, `plc_tag_create_from_tag()`, `plc_tag_read()` or `plc_tag_write()` with a timeout greater than zero, on any tag.  It returns `PLCTAG_ERR_NOT_ALLOWED` and does nothing.  With a timeout of zero the call starts the operation and returns, which is allowed; its completion arrives as an event.
     - call API functions on another tag whose callback may call API functions on this tag.  Two such callbacks running at once on different threads deadlock.
-2. The callback function _may_ be called by an internal thread in the library.  Your code is responsible for ensuring safe access to the internals of your application.   Some events will result in the callback being called in the same thread that called the underlying API function.  For instance, when your code calls plc_tag_abort(), the callback will be called in the same thread context.   If you are using asychronous calls to read and write tags, the callback will be called by one of the library's internal threads.   Do not assume either case!
-3. Callbacks are called for all seven of the entry points listed above.   The event parameter passed to the callback function tells your application which event is happening.
+    - call `plc_tag_shutdown()`.  It returns `PLCTAG_ERR_NOT_ALLOWED` and does nothing.
+2. The callback function _may_ be called by an internal thread in the library.  Your code is responsible for ensuring safe access to the internals of your application.   Some events will result in the callback being called in the same thread that called the underlying API function.  For instance, when your code calls plc_tag_abort() during a read, the callback for the read's completion may be called in the same thread context.   If you are using asychronous calls to read and write tags, the callback will be called by one of the library's internal threads.   Do not assume either case!
+3. The one callback receives all of the tag's events.   The event parameter passed to the callback function tells your application which event is happening.
 4. A single tag's events are delivered in the order they were raised.  There is no ordering guarantee between the events of different tags.
 
 Event callback functions should do as little as possible before returning and should do nothing that could block.
@@ -330,7 +335,7 @@ int plc_tag_unregister_logger(void);
 
 You can only register one logger callback.   The entire library will use that callback to output logs instead of the default code which outputs to `stderr`.
 
-The registration function `plc_tag_register_logger()` will return `PLCTAG_STATUS_OK` on successful registration of the callback.   If there is already a callback registered, it will return `PLCTAG_ERR_DUPLICATE`.   The function to remove the logging callback, `plc_tag_unregister_logger()` will return `PLCTAG_STATUS_OK` on success and `PLCTAG_ERR_NOT_FOUND` if there was no logging function registered.
+The registration function `plc_tag_register_logger()` will return `PLCTAG_STATUS_OK` on successful registration of the callback.   If there is already a callback registered, it will return `PLCTAG_ERR_DUPLICATE`.   The function to remove the logging callback, `plc_tag_unregister_logger()` will return `PLCTAG_STATUS_OK` on success and `PLCTAG_ERR_NOT_FOUND` if there was no logging function registered.  Called from inside the logging callback, both return `PLCTAG_ERR_NOT_ALLOWED`.
 
 Log messages are sent to the callback as they would be printed on stderr normally.   The arguments are as follows:
 
@@ -341,7 +346,7 @@ Log messages are sent to the callback as they would be printed on stderr normall
 **WARNING** There are some important restrictions on logging callback functions:
 
 - The logging callback will be called from multiple threads, sometimes simultaneously!  Your code must be thread aware and thread-safe.
-- The logging callback will be called with one or more mutexes held in almost all cases.   **You must not call any tag API functions other than** `plc_tag_decode_error()`.   If you do there is a large chance that the library will hang.
+- The logging callback will be called with one or more mutexes held in almost all cases.   **You must not call any tag API functions other than** `plc_tag_decode_error()`.   If you do there is a large chance that the library will hang.  Log messages raised by library calls made from inside the callback are not passed to the callback; they are dropped.  `plc_tag_register_logger()`, `plc_tag_unregister_logger()`, `plc_tag_shutdown()`, `plc_tag_lock()`, and creates, reads and writes with a timeout greater than zero return `PLCTAG_ERR_NOT_ALLOWED` there.
 - Logging messages come from deep within the library's core routines.  Many of these are very delay sensitive.   Do not do anything that would block or delay the return of the logging callback to the library!
 - The message string passed to your callback function will be managed by the library.  Do not attempt to free its memory or modify the string.   If you need to do modifications, make your own copy and return.
 
@@ -349,9 +354,13 @@ Log messages are sent to the callback as they would be printed on stderr normall
 
 ## Controlling Multi-threaded Access to a Tag
 
-The library is designed for multi-threaded use.  But only within single API calls.   So, you need to wrap access to API functions with a mutex or something similar if you want to guard access to sequences of API calls.  The C API provides `plc_tag_lock()` and `plc_tag_unlock()` for use with C/C++.  However, if you are using a wrapper like Java, you should use the native synchronization facilities of that language!
+The library is designed for multi-threaded use, but only within single API calls.  If more than one thread uses a tag, put a lock of your own, such as a mutex or whatever your language provides, around each sequence of API calls that belongs together.  Do not take that lock in a tag callback: that can deadlock, see [Event Callback](#event-callback).
 
-**WARNING:** Do not use `plc_tag_lock()` and `plc_tag_unlock()` in a callback function!  The callback is called with internal mutexes held and will deadlock if you try to lock the tag.  These two functions are only for use in your application code.  The library will manage its own internal locking.
+**Deprecated:** `plc_tag_lock()` and `plc_tag_unlock()` still work, but do not use them in new code.  The rest of this section describes them for programs that already do.
+
+**WARNING:** Do not use `plc_tag_lock()` and `plc_tag_unlock()` in a callback function!  The callback is called with internal mutexes held and would deadlock if it waited for the tag lock; `plc_tag_lock()` returns `PLCTAG_ERR_NOT_ALLOWED` there.  These two functions are only for use in your application code.  The library will manage its own internal locking.
+
+`plc_tag_lock()` returns `PLCTAG_ERR_NOT_ALLOWED` on a tag with `destroy_tag_after_idle_sec` set: the library destroys such a tag on its own, and the application cannot know whether that has happened while it holds the lock.  If a locked tag is destroyed (by `plc_tag_destroy()`, by another holder of a `find_or_create_tag=1` tag, or by `plc_tag_shutdown()`), the lock goes with it: `plc_tag_unlock()` returns `PLCTAG_ERR_NOT_FOUND`, and so does a `plc_tag_lock()` waiting for it.
 
 `plc_tag_lock()` only excludes other threads that call `plc_tag_lock()`.  It does not stop the library from changing the tag data.  Values read with several getter calls while a read is in flight, or while auto-sync is on, can come from different PLC scans.
 
@@ -363,45 +372,12 @@ Do not use or change the tag data while a read or write is in flight:
 
 Wait for the operation to end, by its return value, by `plc_tag_status()`, or by the completion callback, before touching the data.
 
-In the example code, there is a small program, [multithread.c](https://github.com/libplctag/libplctag/blob/master/src/examples/multithread.c), that illustrates the use of the built-in locking.
-
 ```c
 int plc_tag_lock(int32_t tag);
 int plc_tag_unlock(int32_t tag);
 ```
 
 **Returns** an error code.
-
-Use it like this (example taken from multithread.c):
-
-```c
-    do {
-        rc = plc_tag_lock(tag);
-        if(rc != PLCTAG_STATUS_OK) {
-            value = 1000;
-            break; /* punt, no lock */
-        }
-
-        rc = plc_tag_read(tag, DATA_TIMEOUT);
-        if(rc != PLCTAG_STATUS_OK) {
-            value = 1001;
-        } else {
-            value =  plc_tag_get_float32(tag,0);
-
-            /* increment the value */
-            value = (value > 500.0 ? 0.0 : value + 1.5);
-
-            /* yes, we should be checking this return value too... */
-            plc_tag_set_float32(tag, 0, value);
-
-            /* write the value */
-            rc = plc_tag_write(tag, DATA_TIMEOUT);
-        }
-
-        /* yes, we should look at the return value */
-        plc_tag_unlock(tag);
-    } while(0);
-```
 
 ***
 
@@ -411,10 +387,12 @@ In some cases, the application using the library may decide to termination a pen
 
 Though this operation immediately returns, it may take some amount of time for the operation to clear any internal queues if it was in flight at the time of the call.  This is generally a very short period of time (milliseconds) and will not usually impact subsequent API calls.
 
+A read or write in flight ends with its COMPLETED event and `PLCTAG_ERR_ABORT`.  With nothing in flight, `plc_tag_abort()` raises no event and returns `PLCTAG_STATUS_OK`.  An abort before the tag's create has ended fails the create, for good, with `PLCTAG_ERR_ABORT`.
+
 An abort applies to the tag, not to one operation:
 
 - If another thread starts a read or write at the same time, the abort may stop that new operation instead.  That operation ends with `PLCTAG_ERR_ABORT`.
-- The tag is not guaranteed to be idle when `plc_tag_abort()` returns.  The `PLCTAG_EVENT_ABORTED` callback, or another thread, may already have started a new operation.
+- The tag is not guaranteed to be idle when `plc_tag_abort()` returns.  The callback for the COMPLETED event, or another thread, may already have started a new operation.
 
 ```c
 int plc_tag_abort(int32_t tag);
@@ -435,15 +413,17 @@ int plc_tag_read(int32_t tag, int timeout);
 #### Args
 
 - **tag** - the handle to the tag created by calling `plc_tag_create()`.
-- **timeout** - A timeout value in milliseconds.  If the value is zero, the function will set up the read request and immediately return.  If the timeout value is greater than zero, then the function will wait up to that number of milliseconds for the read operation to complete.  If the read does not complete in the timeout period, the operation will be aborted and the function will return `PLCTAG_ERR_TIMEOUT`.
+- **timeout** - A timeout value in milliseconds.  A negative value is an error, `PLCTAG_ERR_BAD_PARAM`.  If the value is zero, the function will set up the read request and immediately return; use `plc_tag_status()` or the `PLCTAG_EVENT_READ_COMPLETED` event to find out when it completes.  If the timeout value is greater than zero, then the function will wait up to that number of milliseconds for the read operation to complete.  If the read does not complete in the timeout period, the operation will be aborted and the function will return `PLCTAG_ERR_TIMEOUT`.
 
 **Returns** the status code (one of the ones above).  `PLCTAG_STATUS_OK` will be returned if the read operation completed successfully.  If the timeout was zero, the function will usually return `PLCTAG_STATUS_PENDING`.  If there was a failure or error, the negative appropriate status code will be returned.
+
+A read is refused with `PLCTAG_ERR_BUSY`, and nothing is sent, before the tag's create has ended, while another read or write of the tag is in flight, and while a tag with `auto_sync_write_ms` / `AutoSyncWriteMs` has new data not yet written.  On a tag whose create failed, it returns the create's error.
 
 Do not use the tag data until the read ends.  See [Controlling Multi-threaded Access to a Tag](#controlling-multi-threaded-access-to-a-tag).
 
 #### Read Caching
 
-With the `read_cache_ms` / `ReadCacheMs` attribute set, a read inside the cache period returns `PLCTAG_STATUS_OK` without going to the PLC.  The cache is best-effort:
+With the `read_cache_ms` / `ReadCacheMs` attribute set, a read inside the cache period returns `PLCTAG_STATUS_OK` without going to the PLC.  It raises `PLCTAG_EVENT_READ_STARTED` and `PLCTAG_EVENT_READ_COMPLETED` like any other read.  The cache is best-effort:
 
 - Changes made with the setters and not yet written are kept by a cache hit, so a "read" can return data the PLC never had.  Write before reading.
 - A read in flight while `read_cache_ms` / `ReadCacheMs` is changed, or while the tag is aborted, can restart the cache period after that change.
@@ -473,13 +453,13 @@ A tag can be written to the target PLC with the `plc_tag_write()` function.  The
 arcane.  In order to work around this, if you write before reading, a read will be transparently done
 first to get the type encoding data for the tag.
 
-As for `plc_tag_read()`, a timeout value is passed.  If it is zero, then the write operation queues the operation for later completion and returns immediately.
+As for `plc_tag_read()`, a timeout value is passed.  A negative value is an error, `PLCTAG_ERR_BAD_PARAM`.  If it is zero, the function queues the write for later completion and returns immediately; use `plc_tag_status()` or the `PLCTAG_EVENT_WRITE_COMPLETED` event to find out when it completes.  If it is greater than zero, the function waits up to that many milliseconds for the write to complete; if it does not, the write is aborted and the function returns `PLCTAG_ERR_TIMEOUT`.  A write is complete when the PLC has acknowledged it.
 
 ```c
 int plc_tag_write(int32_t tag, int timeout);
 ```
 
-**Returns** the status of the operation.  Return values as for _plc_tag_read_.
+**Returns** the status of the operation.  Return values as for _plc_tag_read_.  A write is refused with `PLCTAG_ERR_BUSY`, and nothing is sent, before the tag's create has ended and while another read or write of the tag is in flight.
 
 Do not change the tag data until the write ends.  See [Controlling Multi-threaded Access to a Tag](#controlling-multi-threaded-access-to-a-tag).
 
@@ -487,7 +467,9 @@ Do not change the tag data until the write ends.  See [Controlling Multi-threade
 
 ## Retrieving/Setting Tag Size
 
-The `plc_tag_size()` function retrieves the size of the tag in bytes.  If there is an error (they are negative) that will be returned instead.
+The `plc_tag_get_size()` function retrieves the size of the tag in bytes.  If there is an error (they are negative) that will be returned instead.
+
+On CIP PLCs a read sets the size to the data the PLC returned, so it can change from one read to the next, for example on a packed string array.  Before 2.7.4 it could grow but not shrink.
 
 ```c
 int plc_tag_get_size(int32_t tag);
@@ -798,7 +780,7 @@ int plc_tag_get_attribute_size(int32_t tag, const char *attrib_name);
 
 When getting an attribute you must provide the tag ID (or zero for library-level attributes), the attribute name, and a default value to return in case the attribute was not found.
 
-When setting an attribute, the function `plc_tag_set_int_attribute()` will return `PLCTAG_STATUS_OK` if all went well.  It will return `PLCTAG_ERR_UNSUPPORTED` if that attribute is not supported for the tag or cannot be set, and `PLCTAG_ERR_NOT_FOUND` if the tag does not exist.   Generally `PLCTAG_ERR_OUT_OF_BOUNDS` will be returned if you attempt to set an attribute to an illegal value.
+When setting an attribute, the function `plc_tag_set_int_attribute()` will return `PLCTAG_STATUS_OK` if all went well.  It will return `PLCTAG_ERR_UNSUPPORTED` if that attribute is not supported for the tag or cannot be set, and `PLCTAG_ERR_NOT_FOUND` if the tag does not exist.  In a tag string, from 2.7.4, an attribute that the tag does not support is ignored with a warning in the log and does not fail the create.   Generally `PLCTAG_ERR_OUT_OF_BOUNDS` will be returned if you attempt to set an attribute to an illegal value.
 
 `plc_tag_get_int64_attribute()` reads a 64-bit integer attribute.  It returns `default_value` if the attribute is not supported, or is a 32-bit integer or byte array attribute; read 32-bit attributes with `plc_tag_get_int_attribute()`.  `plc_tag_get_int_attribute()` likewise returns its default for a 64-bit attribute rather than truncate it.
 
@@ -816,8 +798,8 @@ The following attributes are currently supported.
 |   --:         | :-: |    :-:      | :-   |  :-     |
 | allow_field_resize / AllowFieldResize |R/W| Tag | integer | Allow the tag data buffer to be resized when a field within it changes size.  See [Tag String Attributes](Tag-String-Attributes). |
 | allow_packing / AllowPacking | R/W | Tag | integer | AB EIP and Omron.  0 sends this tag's requests alone, never packed with others; applies from its next request.  Defaults to 0 for `@raw` tags from 2.7.4.  1 on a PLC type that does not pack returns `PLCTAG_ERR_NOT_ALLOWED`. |
-| auto_sync_read_ms / AutoSyncReadMs |R/W| Tag | integer | Read or set the auto sync interval for reading the tag value.  If this is set, the tag will automatically read the value from the PLC at approximately the interval specified.  This is a best effort. |
-| auto_sync_write_ms / AutoSyncWriteMs |R/W| Tag | integer | Read or set the auto sync delay for writing the tag value.  If this is set, the tag will automatically write the value to the PLC after the specified delay when the tag's value has been changed in the PC.  This is a best effort delay. The delay is to consolidate multiple writes if possible. |
+| auto_sync_read_ms / AutoSyncReadMs |R/W| Tag | integer | Read or set the auto sync interval for reading the tag value.  If this is set, the tag will automatically read the value from the PLC at approximately the interval specified.  This is a best effort.  Set it to 0 to stop: no automatic read starts after that.  From 2.7.4 a set returns `PLCTAG_ERR_UNSUPPORTED` on a tag that cannot be read automatically: system, `@connection` and `@raw` tags. |
+| auto_sync_write_ms / AutoSyncWriteMs |R/W| Tag | integer | Read or set the auto sync delay for writing the tag value.  If this is set, the tag will automatically write the value to the PLC after the specified delay when the tag's value has been changed in the PC.  This is a best effort delay. The delay is to consolidate multiple writes if possible.  Set it to 0 to stop: no automatic write starts after that, and data still waiting is sent only by `plc_tag_write()`.  From 2.7.4 a set returns `PLCTAG_ERR_UNSUPPORTED` on a tag that cannot be written automatically: system, `@connection`, `@tags`, `@udt/nnn` and `@identity` tags. |
 | bit_num / BitNum | R | Tag | integer | The bit number of a bit tag, from the tag name: `myDINTag.4` or `B3:0/4` gives 4.  Only meaningful on a bit tag.  AB EIP and Omron only. |
 | conn_only_use_old_forward_open / ConnOnlyUseOldForwardOpen | R/W | Tag | integer | AB EIP and Omron.  1 uses only the original Forward Open.  Shared by every tag on the connection and used from the next reconnect from scratch; see [Tag String Attributes](Tag-String-Attributes#shared-connections). |
 | connection_group_id / ConnectionGroupId | R | Tag | integer | The connection group the tag was created with. |
@@ -826,7 +808,7 @@ The following attributes are currently supported.
 | connection_status / ConnectionStatus | R | Tag | integer | The state of the tag's connection.  See [Connection Status](#connection-status). |
 | debug / Debug |R/W| Library | integer | **Preferred** Get or set the tag debug level.   This duplicates the existing `plc_tag_set_debug_level()` function. |
 | debug_level / DebugLevel |R/W| Library | integer | **Deprecated** Get or set the tag debug level.   This duplicates the existing `plc_tag_set_debug_level()` function. |
-| destroy_tag_after_idle_sec / DestroyTagAfterIdleSec |R/W| Tag | integer | Destroy the tag after this many seconds with no read or write.  0 (the default) is off, 1 to 9 are refused (`PLCTAG_ERR_OUT_OF_BOUNDS`), 10 is the minimum.  The end of each read or write restarts the count; a runtime write restarts it from now.  When it runs out, the tag is destroyed as by `plc_tag_destroy()`: a callback gets `PLCTAG_EVENT_DESTROYED` with `PLCTAG_STATUS_OK`, and later calls with the handle return `PLCTAG_ERR_NOT_FOUND`.  Cannot be used with `auto_sync_read_ms` / `AutoSyncReadMs` or `auto_sync_write_ms` / `AutoSyncWriteMs`: `PLCTAG_ERR_BAD_PARAM` at create, `PLCTAG_ERR_NOT_ALLOWED` at runtime.  A destroy does not reconnect an idle connection.  Refused on system and `@connection` tags: `PLCTAG_ERR_BAD_PARAM` at create, `PLCTAG_ERR_NOT_ALLOWED` at runtime. |
+| destroy_tag_after_idle_sec / DestroyTagAfterIdleSec |R/W| Tag | integer | Destroy the tag after this many seconds with no read or write.  0 (the default) is off, 1 to 9 are refused (`PLCTAG_ERR_OUT_OF_BOUNDS`), 10 is the minimum.  The end of each read or write restarts the count; a runtime write restarts it from now.  When it runs out, the tag is destroyed as by `plc_tag_destroy()`: a callback gets `PLCTAG_EVENT_DESTROYED` with `PLCTAG_STATUS_OK`, and later calls with the handle return `PLCTAG_ERR_NOT_FOUND`.  Cannot be used with `auto_sync_read_ms` / `AutoSyncReadMs` or `auto_sync_write_ms` / `AutoSyncWriteMs`: `PLCTAG_ERR_BAD_PARAM` at create, `PLCTAG_ERR_NOT_ALLOWED` at runtime.  `plc_tag_lock()` and this attribute refuse each other: `plc_tag_lock()` on a tag with it set, and setting it above 0 on a tag held by `plc_tag_lock()`, return `PLCTAG_ERR_NOT_ALLOWED`.  A destroy does not reconnect an idle connection.  Not supported on system and `@connection` tags: from 2.7.4 it is ignored in the tag string, and setting it at runtime returns `PLCTAG_ERR_UNSUPPORTED`. |
 | elem_count / ElemCount | R | Tag | integer | Returns the size of the tag in number of elements if the tag is an array, one (1) otherwise. |
 | elem_size / ElemSize | R | Tag | integer | Returns the size in bytes of a single element of the tag (treating the tag as an array, perhaps of size 1). |
 | find_or_create_tag / FindOrCreateTag | R | Tag | integer | Return the same tag for the same tag string.  `1` turns it on; `0` or no attribute is off; any other value is refused (`PLCTAG_ERR_BAD_PARAM`).  With `1`, a create whose attribute string matches a live tag also created with `find_or_create_tag=1` returns that tag's handle instead of making a new tag.  The strings match when they have the same attributes in the same order with the same values, byte for byte.  Attribute names are compared ignoring case, `_` and the spaces around them, so `elem_count=1` and `ElemCount=1` match; values, and the order of the attributes, must be exactly the same, and `find_or_create_tag=1` must be in both strings.  A create that finds a tag still being created waits for it with its own timeout.  A tag whose create failed is not returned; the next create makes a new one.  All holders share one tag: its data, its runtime attributes and its destroy.  `plc_tag_destroy()` by any holder destroys it for all; their later calls return `PLCTAG_ERR_NOT_FOUND`.  Once it is destroyed, by a holder, by `destroy_tag_after_idle_sec` / `DestroyTagAfterIdleSec` or by `plc_tag_shutdown()`, the old handle never works again: the next create with the same string makes a new tag with a new handle, and each holder must create again to get it.  See [Sharing a Tag Handle](#sharing-a-tag-handle) for an example.  A create with a callback (`plc_tag_create_ex()`) that finds a tag registers the callback on it as `plc_tag_register_callback_ex()` does: if the tag already has a callback, the create fails with `PLCTAG_ERR_DUPLICATE`.  To change the callback, call `plc_tag_unregister_callback()` first.  Cannot be used with `plc_tag_create_from_tag()`: `PLCTAG_ERR_NOT_ALLOWED`.  Read only after create. |

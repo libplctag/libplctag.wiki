@@ -266,7 +266,7 @@ A tag that does not yet have a session or connection returns `+PLCTAG_CONN_STATU
 `+raw+` = (default) the PLC's listing layout. +
 `+json+` = JSON, the same for every PLC type, with a ready-to-use tag string for each tag; a controller `+@tags+` also lists every program's tags. +
  +
-Either value in any case.  Any other value fails the create with `+PLCTAG_ERR_BAD_PARAM+`, and every other kind of tag, on every protocol, fails with `+PLCTAG_ERR_UNSUPPORTED+`.  See link:Special-Tags#data_formatjson[Special Tags] for the JSON.
+Either value in any case.  Any other value fails the create with `+PLCTAG_ERR_BAD_PARAM+`.  From 2.7.4 every other kind of tag, on every protocol, ignores the attribute, with a warning in the log.  See link:Special-Tags#data_formatjson[Special Tags] for the JSON.
 
 .3+|[[debug]]debug / Debug |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*
 
@@ -286,7 +286,7 @@ debugging level. Debug levels are: +
 
 |Func |Int |All |Opt |Always |RW
 
-6+|Destroy the tag after this many seconds with no read or write.  0 (the default) is off, 1 to 9 are refused (`+PLCTAG_ERR_OUT_OF_BOUNDS+`), 10 is the minimum.  The end of each read or write restarts the count; a runtime write restarts it from now.  When it runs out, the tag is destroyed as by `+plc_tag_destroy()+`: a callback gets `+PLCTAG_EVENT_DESTROYED+` with `+PLCTAG_STATUS_OK+`, and later calls with the handle return `+PLCTAG_ERR_NOT_FOUND+`.  Cannot be used with `+auto_sync_read_ms+` / `+AutoSyncReadMs+` or `+auto_sync_write_ms+` / `+AutoSyncWriteMs+`: `+PLCTAG_ERR_BAD_PARAM+` at create, `+PLCTAG_ERR_NOT_ALLOWED+` at runtime.  A destroy does not reconnect an idle connection.  Refused on system and `+@connection+` tags: `+PLCTAG_ERR_BAD_PARAM+` at create, `+PLCTAG_ERR_NOT_ALLOWED+` at runtime.
+6+|Destroy the tag after this many seconds with no read or write.  0 (the default) is off, 1 to 9 are refused (`+PLCTAG_ERR_OUT_OF_BOUNDS+`), 10 is the minimum.  The end of each read or write restarts the count; a runtime write restarts it from now.  When it runs out, the tag is destroyed as by `+plc_tag_destroy()+`: a callback gets `+PLCTAG_EVENT_DESTROYED+` with `+PLCTAG_STATUS_OK+`, and later calls with the handle return `+PLCTAG_ERR_NOT_FOUND+`.  Cannot be used with `+auto_sync_read_ms+` / `+AutoSyncReadMs+` or `+auto_sync_write_ms+` / `+AutoSyncWriteMs+`: `+PLCTAG_ERR_BAD_PARAM+` at create, `+PLCTAG_ERR_NOT_ALLOWED+` at runtime.  A destroy does not reconnect an idle connection.  Not supported on system and `+@connection+` tags: from 2.7.4 it is ignored in the tag string, and setting it at runtime returns `+PLCTAG_ERR_UNSUPPORTED+`.
 
 .3+|[[elem_count]]elem_count / ElemCount |*Category* |*Type* |*Protocol* |*Req* |*Scope* |*R/W*
 

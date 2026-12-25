@@ -16,7 +16,7 @@ Another part of this refactor is to split out the various PLC types.  This will 
 
 The better memory handling and removal of a thread are key blockers for the library to run on smaller/embedded systems.  Finishing this refactor will unblock #68, #114 and #127 (at least).   It will also help with #88 somewhat as it cleans up and centralizes the state machine for each PLC.
 
-The current plan is to start with PCCC PLCs and then see how easy it is to add large tag support.
+The current plan is to start with PCCC PLCs.
 
 ## Portability Enhancements
 
@@ -28,7 +28,7 @@ The event core needs to be examined carefully to make sure it runs on platforms 
 
 ## PCCC Large Tag Support
 
-PCCC large tags are not supported directly today.   With the new structure from the refactor and the changed serdes, this should be easier to handle.  This is a significant gap in functionality today.
+PLC/5, SLC 500 and MicroLogix tags too large for one request are read and written in several.  Two cases are left: a tag with a bit or sub-element in its name, and any PCCC-mapped Logix (`lgx-pccc`) tag, must still fit in one request.
 
 ## Omron-Specific Enhancements
 

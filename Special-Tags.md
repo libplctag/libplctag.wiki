@@ -75,7 +75,7 @@ name=@tags&data_format=json
 name=@udt/42&data_format=json
 ```
 
-`data_format` / `DataFormat` is `raw` (the default, the layouts above) or `json`, in any case.  Any other value fails the create with `PLCTAG_ERR_BAD_PARAM`, and every other kind of tag, on every protocol, fails with `PLCTAG_ERR_UNSUPPORTED`.  The JSON is the same for every PLC type.  After a read, `plc_tag_get_size()` is the length of the JSON text, which has no terminating zero, and `elem_count` / `ElemCount` stays the number of entries.
+`data_format` / `DataFormat` is `raw` (the default, the layouts above) or `json`, in any case.  Any other value fails the create with `PLCTAG_ERR_BAD_PARAM`.  From 2.7.4 every other kind of tag, on every protocol, ignores the attribute, with a warning in the log.  The JSON is the same for every PLC type.  After a read, `plc_tag_get_size()` is the length of the JSON text, which has no terminating zero, and `elem_count` / `ElemCount` stays the number of entries.
 
 `@tags`:
 
@@ -150,7 +150,7 @@ The `@connection` tag monitors the lifecycle of the underlying TCP/IP session to
 
 ### Creating a Connection Tag
 
-A connection tag is created with the same attribute string used for data tags, replacing only the `name` / `Name` value:
+A connection tag is created with the same attribute string used for data tags, replacing only the `name` / `Name` value.  A connection tag has no data to read or write, so from 2.7.4 the attributes that only make sense for a data tag, such as `auto_sync_read_ms` / `AutoSyncReadMs`, `destroy_tag_after_idle_sec` / `DestroyTagAfterIdleSec`, `data_format` / `DataFormat`, the byte orders and the `str_*` attributes, are ignored, with a warning in the log.  Setting one of them at runtime returns `PLCTAG_ERR_UNSUPPORTED`.
 
 ```c
 int32_t conn_tag = plc_tag_create_ex(
@@ -208,7 +208,7 @@ The returned value is one of the `plc_tag_conn_status_t` constants above.
 
 ### IO Events
 
-By default, a connection tag also fires `PLCTAG_EVENT_READ_STARTED`, `PLCTAG_EVENT_READ_COMPLETED`, `PLCTAG_EVENT_WRITE_STARTED`, and `PLCTAG_EVENT_WRITE_COMPLETED` events whenever any data tag on the same session performs an IO operation.  Set `io_events=0` in the attribute string to suppress these:
+By default, a connection tag also fires `PLCTAG_EVENT_READ_STARTED`, `PLCTAG_EVENT_READ_COMPLETED`, `PLCTAG_EVENT_WRITE_STARTED`, and `PLCTAG_EVENT_WRITE_COMPLETED` events whenever any data tag on the same session performs an IO operation.  They mark traffic on the connection, not reads or writes of the `@connection` tag.  Set `io_events=0` in the attribute string to suppress these:
 
 ```
 name=@connection&io_events=0
@@ -246,7 +246,7 @@ int32_t conn_tag = plc_tag_create_from_tag(
 
 This is useful when a data tag already exists and monitoring of its session is needed later.
 
-The reverse also works: an `@connection` tag can be the *source* of `plc_tag_create_from_tag()`.  The new tag reuses the `@connection` tag's connection.  An attribute in the new tag's string that conflicts with that connection fails the create with `PLCTAG_ERR_BAD_PARAM`.  For example, an `@connection` tag created with `use_connected_msg=0` on a ControlLogix has an unconnected connection, so a data tag created from it must also give `use_connected_msg=0`.
+The reverse also works: an `@connection` tag can be the *source* of `plc_tag_create_from_tag()`.  The new tag reuses the `@connection` tag's connection.  A `use_connected_msg` in the new tag's string that does not match that connection fails the create with `PLCTAG_ERR_BAD_PARAM`; other connection attributes there, such as `gateway`, are ignored.  For example, an `@connection` tag created with `use_connected_msg=0` on a ControlLogix has an unconnected connection, so a data tag created from it must also give `use_connected_msg=0`.
 
 ### Supported Protocols
 

@@ -45,9 +45,12 @@ Connection problems are never reported as a create's result:
 | The PLC refuses the CIP connection because it has no connection or size to give | the library retries; a sync create eventually returns `TIMEOUT` |
 | `plc_tag_abort()` | the create fails with `PLCTAG_ERR_ABORT` |
 | `plc_tag_shutdown()` | the create fails and nothing reconnects |
-| A sync create's timeout expires | `PLCTAG_ERR_TIMEOUT`; no handle is returned |
+| A sync create's timeout expires | `PLCTAG_ERR_TIMEOUT` |
 
-A failed create is final.  Every later read, write and status call on that tag returns the
+A sync create that fails returns only the error.  There is no handle, and a callback given to
+`plc_tag_create_ex()` is never called.
+
+A failed async create is final.  Every later read, write and status call on that tag returns the
 same error until the app destroys the tag.  A later `plc_tag_read()` cannot bring it back.
 To try again, destroy the tag and create a new one.  The connection is shared, so this costs
 little.
@@ -60,7 +63,8 @@ once the connection comes up, and a dropped connection resends it.  To learn whe
 ready, the app can either:
 
 - poll `plc_tag_status()` until it is no longer `PENDING`;
-- wait for the `PLCTAG_EVENT_CREATED` callback, which carries the create's status.
+- wait for the `PLCTAG_EVENT_CREATED` callback, which carries the create's status.  The create
+  read itself raises no read events.
 
 Until the create finishes, reads and writes on the tag return `PLCTAG_ERR_BUSY`.
 
